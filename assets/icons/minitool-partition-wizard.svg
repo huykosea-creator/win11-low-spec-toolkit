@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="mtpwBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="10" fill="url(#mtpwBg)"/>
+  <circle cx="24" cy="23" r="12" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="2.4"/>
+  <path d="M24 23 L24 11 A12 12 0 0 1 35.4 26.7 Z" fill="#38BDF8"/>
+  <path d="M24 23 L35.4 26.7 A12 12 0 0 1 17 32.7 Z" fill="#FBBF24"/>
+  <circle cx="24" cy="23" r="4.2" fill="#1E3A8A" stroke="#FFFFFF" stroke-width="1.8"/>
+  <rect x="12" y="35.5" width="24" height="5" rx="2" fill="#FFFFFF"/>
+  <text x="24" y="39.4" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="5">PARTITION</text>
+</svg>

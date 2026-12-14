@@ -87,6 +87,31 @@ KNOWN_APP_PATHS = {
         r"C:\Program Files\Foxit Software\Foxit PDF Reader\FoxitPDFReader.exe",
         r"C:\Program Files (x86)\Foxit Software\Foxit Reader\FoxitReader.exe",
     ],
+    "adobe-reader": [
+        r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe",
+        r"C:\Program Files (x86)\Adobe\Acrobat Reader DC\Reader\AcroRd32.exe",
+        r"C:\Program Files\Adobe\Acrobat Reader DC\Reader\AcroRd32.exe",
+    ],
+    "sumatrapdf": [
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"SumatraPDF\SumatraPDF.exe"),
+        r"C:\Program Files\SumatraPDF\SumatraPDF.exe",
+        r"C:\Program Files (x86)\SumatraPDF\SumatraPDF.exe",
+    ],
+    "zalo": [
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Programs\Zalo\Zalo.exe"),
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Zalo\Zalo.exe"),
+        r"C:\Program Files\Zalo\Zalo.exe",
+    ],
+    "viber": [
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Viber\Viber.exe"),
+        r"C:\Program Files\Viber\Viber.exe",
+    ],
+    "minitool-partition-wizard": [
+        r"C:\Program Files\MiniTool Partition Wizard 12\partitionwizard.exe",
+        r"C:\Program Files\MiniTool Partition Wizard 13\partitionwizard.exe",
+        r"C:\Program Files\MiniTool Partition Wizard\partitionwizard.exe",
+        r"C:\Program Files (x86)\MiniTool Partition Wizard 12\partitionwizard.exe",
+    ],
     "mem-reduct": [
         r"C:\Program Files\Mem Reduct\memreduct.exe",
         r"C:\Program Files (x86)\Mem Reduct\memreduct.exe",
@@ -246,6 +271,11 @@ APP_SEARCH_KEYWORDS = {
     "vlc-player": ["vlc", "vlc media player"],
     "foxit-reader": ["foxit", "foxit reader", "foxit pdf reader"],
     "foxit": ["foxit", "foxit reader", "foxit pdf reader"],
+    "adobe-reader": ["adobe acrobat", "adobe reader"],
+    "sumatrapdf": ["sumatrapdf", "sumatra"],
+    "zalo": ["zalo"],
+    "viber": ["viber"],
+    "minitool-partition-wizard": ["minitool partition wizard", "partition wizard"],
     "mem-reduct": ["mem reduct", "memreduct"],
     "memreduct": ["mem reduct", "memreduct"],
     "geek-uninstaller": ["geek uninstaller", "geek"],

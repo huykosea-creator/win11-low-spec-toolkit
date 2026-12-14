@@ -226,6 +226,70 @@ const appList = [
     url: "https://www.foxit.com/pdf-reader/",
     suggestedIconUrl: "https://www.foxit.com/favicon.ico"
   },
+  {
+    id: "adobe-reader",
+    name: "Adobe Acrobat Reader",
+    category: "Tài liệu & Văn phòng (PDF)",
+    winget: "Adobe.Acrobat.Reader.64-bit",
+    avatar: "📕",
+    avatarBg: "#fef2f2",
+    avatarBorder: "#fecaca",
+    catBg: "#fee2e2",
+    catColor: "#b91c1c",
+    desc: "Trình đọc, in ấn và ký số file PDF chính thức chuẩn mực của Adobe, tương thích tuyệt đối với hóa đơn điện tử & biểu mẫu công việc.",
+    ram: "Vừa phải (~90MB)",
+    folder: "software/adobe-reader",
+    url: "https://get.adobe.com/reader/",
+    suggestedIconUrl: "assets/icons/adobe-reader.svg"
+  },
+  {
+    id: "sumatrapdf",
+    name: "SumatraPDF",
+    category: "Tài liệu & Văn phòng (PDF Siêu Nhẹ)",
+    winget: "SumatraPDF.SumatraPDF",
+    avatar: "📒",
+    avatarBg: "#fffbeb",
+    avatarBorder: "#fde68a",
+    catBg: "#fef3c7",
+    catColor: "#b45309",
+    desc: "Trình đọc PDF, EPUB, MOBI, DjVu mã nguồn mở (GPLv3) siêu nhẹ, mở file tức thì không tốn RAM — cực kỳ tối ưu cho máy cấu hình yếu.",
+    ram: "Cực thấp (~10MB)",
+    folder: "software/sumatrapdf",
+    url: "https://www.sumatrapdfreader.org/",
+    suggestedIconUrl: "assets/icons/sumatrapdf.svg"
+  },
+  {
+    id: "zalo",
+    name: "Zalo PC",
+    category: "Liên lạc & Nhắn tin",
+    winget: "VNGCorp.Zalo",
+    avatar: "💬",
+    avatarBg: "#eff6ff",
+    avatarBorder: "#93c5fd",
+    catBg: "#dbeafe",
+    catColor: "#1d4ed8",
+    desc: "Ứng dụng nhắn tin, gọi thoại/video và truyền file dung lượng lớn phổ biến nhất cho công việc & cá nhân tại Việt Nam.",
+    ram: "Vừa phải (~120MB)",
+    folder: "software/zalo",
+    url: "https://zalo.me/pc",
+    suggestedIconUrl: "assets/icons/zalo.svg"
+  },
+  {
+    id: "viber",
+    name: "Viber",
+    category: "Liên lạc & Nhắn tin",
+    winget: "Rakuten.Viber",
+    avatar: "📞",
+    avatarBg: "#f5f3ff",
+    avatarBorder: "#ddd6fe",
+    catBg: "#ede9fe",
+    catColor: "#6d28d9",
+    desc: "Ứng dụng nhắn tin bảo mật mã hóa đầu cuối và gọi thoại/video đa nền tảng của Rakuten, được nhiều doanh nghiệp sử dụng.",
+    ram: "Vừa phải (~110MB)",
+    folder: "software/viber",
+    url: "https://www.viber.com/download/",
+    suggestedIconUrl: "assets/icons/viber.svg"
+  },
 
   // --- PHẦN 4 & 5: TÙY CHỌN APP CẦN LICENSE DOANH NGHIỆP & APP PHỤ TRỢ PHẦN CỨNG ---
   {
@@ -589,6 +653,22 @@ const appList = [
     suggestedIconUrl: "assets/icons/tailscale.svg"
   },
   {
+    id: "minitool-partition-wizard",
+    name: "MiniTool Partition Wizard",
+    category: "IT Disk • Quản lý Phân vùng Ổ cứng",
+    winget: "MiniTool.PartitionWizard.Free",
+    avatar: "💽",
+    avatarBg: "#f0f9ff",
+    avatarBorder: "#7dd3fc",
+    catBg: "#e0f2fe",
+    catColor: "#0369a1",
+    desc: "Công cụ quản lý phân vùng ổ cứng chuyên sâu cho IT: chia/gộp ổ không mất dữ liệu, chuyển MBR↔GPT, clone ổ cứng & kiểm tra bề mặt đĩa.",
+    ram: "Thấp (~35MB)",
+    folder: "software/minitool-partition-wizard",
+    url: "https://www.partitionwizard.com/free-partition-manager.html",
+    suggestedIconUrl: "assets/icons/minitool-partition-wizard.svg"
+  },
+  {
     id: "antigravity",
     name: "Google Antigravity",
     category: "Developer Tools • AI Coding Agent",
@@ -687,6 +767,11 @@ const DEFAULT_APP_GROUPS = {
   "rustdesk": "p3",
   "ultraviewer": "p3",
   "foxit-reader": "p3",
+  "adobe-reader": "p3",
+  "sumatrapdf": "p3",
+  "zalo": "p3",
+  "viber": "p3",
+  "openvpn-connect": "p3",
   "vlc": "p3",
   "coccoc": "p3",
   // PHẦN 4: TÙY CHỌN APP CẦN LICENSE DOANH NGHIỆP (CHỈ TÍCH KHI CÔNG TY ĐÃ MUA BẢN QUYỀN)
@@ -713,8 +798,8 @@ const DEFAULT_APP_GROUPS = {
   "advanced-ip-scanner": "p6",
   "wireshark": "p6",
   "nmap": "p6",
-  "openvpn-connect": "p6",
   "tailscale": "p6",
+  "minitool-partition-wizard": "p6",
   "antigravity": "p6",
   "claude": "p6",
   "chatgpt": "p6",
@@ -739,7 +824,7 @@ const APP_GROUPS_META = {
   "p3": {
     id: "p3",
     name: "PHẦN 3: THIẾT YẾU KHÔNG CẦN LICENSE 2 (REMOTE MÃ NGUỒN MỞ, PDF & MEDIA MIỄN PHÍ)",
-    sub: "RustDesk, UltraViewer, Foxit PDF Reader, VLC Media Player, Cốc Cốc",
+    sub: "RustDesk, UltraViewer, Foxit PDF Reader, Adobe Acrobat Reader, SumatraPDF, Zalo PC, Viber, OpenVPN Connect, VLC Media Player, Cốc Cốc",
     icon: "⚡"
   },
   "p4": {
@@ -757,7 +842,7 @@ const APP_GROUPS_META = {
   "p6": {
     id: "p6",
     name: "PHẦN 6: DÀNH RIÊNG CHO IT — DEVELOPER TOOLS & QUẢN TRỊ MẠNG (CONTAINER, NODE.JS 24, SSH, IP/WIRESHARK & AI)",
-    sub: "VS Code, Notepad++, Docker, Node.js 24, Git, Postman, DBeaver, MobaXterm, PuTTY, WinSCP, Advanced IP Scanner, Wireshark, Nmap, OpenVPN, Tailscale, Antigravity, Claude, ChatGPT",
+    sub: "VS Code, Notepad++, Docker, Node.js 24, Git, Postman, DBeaver, MobaXterm, PuTTY, WinSCP, Advanced IP Scanner, Wireshark, Nmap, Tailscale, MiniTool Partition Wizard, Antigravity, Claude, ChatGPT",
     icon: "👨‍💻"
   },
   "p7": {
@@ -771,7 +856,7 @@ const APP_GROUPS_META = {
 // Bản đồ phân nhóm: Mỗi phần mềm CHỈ TỒN TẠI ở duy nhất 1 nhóm (Không trùng lặp)
 let appGroupMap = Object.assign({}, DEFAULT_APP_GROUPS);
 try {
-  const savedGroupMap = localStorage.getItem("app_custom_groups_v8");
+  const savedGroupMap = localStorage.getItem("app_custom_groups_v9");
   if (savedGroupMap) {
     Object.assign(appGroupMap, JSON.parse(savedGroupMap));
   }
@@ -795,6 +880,11 @@ const DEFAULT_ICON_MAP = {
   "teamviewer": "assets/icons/teamviewer.svg",
   "rustdesk": "assets/icons/rustdesk.jpg",
   "foxit-reader": "assets/icons/foxit-reader.ico",
+  "adobe-reader": "assets/icons/adobe-reader.svg",
+  "sumatrapdf": "assets/icons/sumatrapdf.svg",
+  "zalo": "assets/icons/zalo.svg",
+  "viber": "assets/icons/viber.svg",
+  "minitool-partition-wizard": "assets/icons/minitool-partition-wizard.svg",
   "office365": "assets/icons/office365.svg",
   "vscode": "assets/icons/vscode.svg",
   "notepadplusplus": "assets/icons/notepadplusplus.svg",
@@ -892,6 +982,22 @@ const SUBZONE_META = {
     border: "#fde68a",
     accent: "#b45309"
   },
+  "chat_comm": {
+    order: 8.3,
+    icon: "💬",
+    label: "Liên lạc & Nhắn tin (Zalo • Viber)",
+    bg: "#eff6ff",
+    border: "#bfdbfe",
+    accent: "#1d4ed8"
+  },
+  "vpn_client": {
+    order: 8.6,
+    icon: "🔐",
+    label: "Kết nối VPN Nội bộ (OpenVPN Connect)",
+    bg: "#fff7ed",
+    border: "#fdba74",
+    accent: "#c2410c"
+  },
   "archive_lic": {
     order: 9,
     icon: "🗜️",
@@ -939,6 +1045,14 @@ const SUBZONE_META = {
     bg: "#ecfeff",
     border: "#67e8f9",
     accent: "#0e7490"
+  },
+  "it_disk": {
+    order: 17.8,
+    icon: "💽",
+    label: "Quản lý Phân vùng Ổ cứng (Disk & Partition)",
+    bg: "#f0f9ff",
+    border: "#7dd3fc",
+    accent: "#0369a1"
   },
   "dev_ai": {
     order: 18,
@@ -1003,6 +1117,11 @@ const APP_SUBZONE_MAP = {
   "ultraviewer": "remote",
   "rustdesk": "remote",
   "foxit-reader": "office_doc",
+  "adobe-reader": "office_doc",
+  "sumatrapdf": "office_doc",
+  "zalo": "chat_comm",
+  "viber": "chat_comm",
+  "openvpn-connect": "vpn_client",
   "vlc": "media",
   "winrar": "archive_lic",
   "anydesk": "remote_lic",
@@ -1025,8 +1144,8 @@ const APP_SUBZONE_MAP = {
   "advanced-ip-scanner": "net_admin",
   "wireshark": "net_admin",
   "nmap": "net_admin",
-  "openvpn-connect": "net_admin",
   "tailscale": "net_admin",
+  "minitool-partition-wizard": "it_disk",
   "antigravity": "dev_ai",
   "claude": "dev_ai",
   "chatgpt": "dev_ai",
@@ -2026,7 +2145,7 @@ function moveAppToGroup(appId, targetGroupId) {
   // Đảm bảo chỉ tồn tại ở duy nhất 1 nhóm (Không trùng lặp)
   appGroupMap[appId] = targetGroupId;
   try {
-    localStorage.setItem("app_custom_groups_v8", JSON.stringify(appGroupMap));
+    localStorage.setItem("app_custom_groups_v9", JSON.stringify(appGroupMap));
   } catch(e) {}
 
   saveCustomDataToServer();
@@ -2641,7 +2760,7 @@ function submitAddCustomApp() {
     const customList = JSON.parse(localStorage.getItem("user_custom_apps_v2") || "[]");
     customList.push(newApp);
     localStorage.setItem("user_custom_apps_v2", JSON.stringify(customList));
-    localStorage.setItem("app_custom_groups_v8", JSON.stringify(appGroupMap));
+    localStorage.setItem("app_custom_groups_v9", JSON.stringify(appGroupMap));
   } catch(e) {}
 
   saveCustomDataToServer();
@@ -2664,7 +2783,7 @@ async function saveCustomDataToServer() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        layout_version: 8,
+        layout_version: 9,
         custom_apps: customApps,
         custom_groups: appGroupMap
       })
@@ -2680,7 +2799,7 @@ async function loadCustomDataFromServer() {
     if (res.ok) {
       const json = await res.json();
       if (json && json.data) {
-        if (json.data.layout_version === 8 && json.data.custom_groups && Object.keys(json.data.custom_groups).length > 0) {
+        if (json.data.layout_version === 9 && json.data.custom_groups && Object.keys(json.data.custom_groups).length > 0) {
           Object.assign(appGroupMap, json.data.custom_groups);
           // Đảm bảo các app mới bổ sung vẫn có nhóm chuẩn nếu chưa lưu
           Object.keys(DEFAULT_APP_GROUPS).forEach(k => {
@@ -2797,84 +2916,44 @@ async function saveTimeConfig() {
 // ==============================================================================
 const DEFAULT_KTV_TASKS = [
   {
-    id: "enable-ultimate-power",
-    icon: "🚀",
-    title: "Gói Nguồn Ultimate Performance",
-    desc: "Mở khóa và kích hoạt gói nguồn tối đa, loại bỏ độ trễ tiết kiệm điện của CPU.",
-    cmd_type: "powershell",
-    command: "powercfg.exe -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61; powercfg.exe /setactive e9a42b02-d5df-448d-aa00-03f14749eb61"
-  },
-  {
-    id: "clean-temp",
-    icon: "🧹",
-    title: "Dọn Rác Thư Mục %TEMP%",
-    desc: "Dọn dẹp an toàn các tệp tạm không còn sử dụng trong thư mục %TEMP% người dùng.",
-    cmd_type: "powershell",
-    command: "Remove-Item -Path \"$env:TEMP\\*\" -Recurse -Force -ErrorAction SilentlyContinue; Write-Host \"Đã dọn sạch tệp rác trong %TEMP%!\""
-  },
-  {
-    id: "set-paging-4g",
-    icon: "🧠",
-    title: "Cấu Hình RAM Ảo (Virtual Memory)",
-    desc: "Mở hộp thoại Performance Options chính thống để thiết lập Paging File an toàn.",
-    cmd_type: "shell",
-    command: "SystemPropertiesPerformance.exe"
-  },
-  {
-    id: "toggle-defender",
-    icon: "🛡️",
-    title: "Bảo Mật Windows Security",
-    desc: "Mở nhanh bảng điều khiển Windows Defender để kiểm tra bảo vệ thời gian thực.",
-    cmd_type: "shell",
-    command: "windowsdefender:"
-  },
-  {
-    id: "disable-telemetry",
-    icon: "🛑",
-    title: "Chẩn Đoán & Quyền Riêng Tư",
-    desc: "Mở cài đặt Diagnostics & Feedback của Windows để tùy chỉnh thu thập dữ liệu.",
-    cmd_type: "shell",
-    command: "ms-settings:privacy-feedback"
-  },
-  {
-    id: "clean-event-logs",
-    icon: "📝",
-    title: "Nhật Ký Sự Kiện (Event Viewer)",
-    desc: "Mở trình quản lý Event Viewer (eventvwr.msc) để tra cứu lỗi phần cứng & hệ thống.",
-    cmd_type: "shell",
-    command: "eventvwr.msc"
-  },
-  {
-    id: "flush-dns-network",
-    icon: "🌐",
-    title: "Xóa Cache DNS & Làm Mới Mạng",
-    desc: "Khắc phục lỗi mạng không vào được trang web bằng lệnh ipconfig /flushdns.",
+    id: "set-timezone-vn",
+    icon: "🕒",
+    title: "1. Cập Nhật Múi Giờ +7 Việt Nam",
+    desc: "Thiết lập múi giờ chuẩn (UTC+07:00) Bangkok, Hanoi, Jakarta (SE Asia Standard Time) cho hệ thống Windows.",
     cmd_type: "cmd",
-    command: "ipconfig /flushdns"
+    command: 'tzutil /s "SE Asia Standard Time"'
   },
   {
-    id: "set-best-performance",
-    icon: "🪟",
-    title: "Giao Diện Best Performance",
-    desc: "Tắt toàn bộ hiệu ứng hoạt ảnh mờ cửa sổ để máy phản hồi nhanh như chớp.",
+    id: "sync-ntp-server",
+    icon: "🌐",
+    title: "2. Đồng Bộ Giờ Server Google / Windows",
+    desc: "Chọn máy chủ thời gian Google (time.google.com) hoặc Windows (time.windows.com), bật dịch vụ W32Time và ép đồng bộ ngay.",
     cmd_type: "powershell",
-    command: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name UserPreferencesMask -Value ([byte[]](0x90,0x12,0x03,0x80,0x10,0x00,0x00,0x00)); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects' -Name VisualFXSetting -Value 2; RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters"
+    command: 'sc.exe config w32time start= auto; net start w32time; w32tm /config /manualpeerlist:"time.google.com,0x9 time.windows.com,0x9" /syncfromflags:manual /reliable:YES /update; w32tm /resync /force'
   },
   {
-    id: "install-winget",
-    icon: "📦",
-    title: "Kích Hoạt Microsoft Winget",
-    desc: "Tự động cài đặt Microsoft App Installer cho Windows Sandbox, Win 10 LTSC hoặc bản Ghost rút gọn.",
+    id: "set-datetime-format",
+    icon: "📅",
+    title: "3. Định Dạng Giờ (h:mm AM/PM) & Ngày (dd/MM/yyyy)",
+    desc: "Chỉnh mặc định hiển thị thanh Taskbar & Windows thành định dạng 12 giờ (h:mm AM/PM) và ngày dd/MM/yyyy.",
     cmd_type: "powershell",
-    command: "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\install-winget.ps1"
+    command: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sShortDate -Value 'dd/MM/yyyy'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sLongDate -Value 'dddd, dd/MM/yyyy'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sShortTime -Value 'h:mm tt'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sTimeFormat -Value 'h:mm:ss tt'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name s1159 -Value 'AM'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name s2359 -Value 'PM'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name iTime -Value '0'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name iTLZero -Value '0'"
   },
   {
-    id: "scan-old",
-    icon: "📋",
-    title: "Xuất Thông Tin Phần Mềm Đã Cài",
-    desc: "Quét toàn bộ phần mềm hiện đang cài trong máy ra file TXT & CSV (tại scans/) và mở xem ngay.",
+    id: "smart-power-options",
+    icon: "⚡",
+    title: "4. Cấu Hình Power Options & Sleep Thông Minh",
+    desc: "Hỏi chọn tự động bật cấu hình chuẩn (Desktop Wi-Fi: tắt Sleep; Desktop LAN: Sleep 1–3h; Laptop: Pin Sleep ≥15p, Sạc tắt Sleep) hoặc mở Power Options để tự setup.",
     cmd_type: "powershell",
-    command: "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\export-installed-software.ps1"
+    command: "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\smart-power-options.ps1 -Mode auto"
+  },
+  {
+    id: "clear-win11-start-pins",
+    icon: "📌",
+    title: "5. Xóa Pinned Start Menu Win 11 (Registry)",
+    desc: "Dùng Registry Policy (ConfigureStartPins) xóa sạch ứng dụng ghim mặc định trên nút Start Windows 11, giữ mở khóa để user tự ghim thủ công.",
+    cmd_type: "powershell",
+    command: "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\clear-win11-start-pins.ps1"
   }
 ];
 
@@ -2884,7 +2963,7 @@ let currentKtvContextMenuTaskId = null;
 async function initKtvTasks() {
   // 1. Nạp từ localStorage trước để render tức thì (và bổ sung tác vụ mặc định mới nếu có)
   try {
-    const local = localStorage.getItem("custom_ktv_tasks_v2");
+    const local = localStorage.getItem("custom_ktv_tasks_v3");
     if (local) {
       const parsed = JSON.parse(local);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -2909,7 +2988,7 @@ async function initKtvTasks() {
       if (data && Array.isArray(data.tasks) && data.tasks.length > 0) {
         ktvTasksList = data.tasks;
         try {
-          localStorage.setItem("custom_ktv_tasks_v2", JSON.stringify(ktvTasksList));
+          localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
         } catch(e) {}
         renderKtvTasks();
       }
@@ -3060,11 +3139,29 @@ async function runKtvTaskById(taskId) {
     if (!checkAndWarnInstallModeForScan('xuất danh sách phần mềm đang cài')) return;
   }
 
+  // Các lệnh KTV có hộp thoại lựa chọn trực quan (khi chưa bị tùy biến câu lệnh khác)
+  if (!task.is_custom && task.id === 'sync-ntp-server') {
+    openKtvNtpSyncModal();
+    return;
+  }
+  if (!task.is_custom && task.id === 'smart-power-options') {
+    openKtvPowerOptionsModal();
+    return;
+  }
+  if (!task.is_custom && task.id === 'clear-win11-start-pins') {
+    openKtvStartPinsModal();
+    return;
+  }
+
   showToast(`Đang khởi chạy: ${task.title}...`);
 
   // Nếu là lệnh mặc định chưa chỉnh sửa, chạy API chuẩn nhanh
   if (!task.is_custom) {
-    return runKtvAction(task.id, task.title);
+    const res = await runKtvAction(task.id, task.title);
+    if (task.id === 'set-timezone-vn' || task.id === 'set-datetime-format') {
+      if (typeof initClockAndTimeSync === 'function') initClockAndTimeSync();
+    }
+    return res;
   }
 
   // Nếu là lệnh tùy biến, gửi qua API thực thi lệnh tùy biến
@@ -3305,7 +3402,7 @@ async function saveEditKtvTask() {
 
   // Lưu vào localStorage
   try {
-    localStorage.setItem("custom_ktv_tasks_v2", JSON.stringify(ktvTasksList));
+    localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
   } catch(e) {}
 
   // Lưu lên server
@@ -3345,7 +3442,7 @@ async function resetCurrentEditKtvTask() {
   }
 
   try {
-    localStorage.setItem("custom_ktv_tasks_v2", JSON.stringify(ktvTasksList));
+    localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
   } catch(e) {}
 
   try {
@@ -3380,7 +3477,7 @@ async function resetCurrentKtvTask() {
   }
 
   try {
-    localStorage.setItem("custom_ktv_tasks_v2", JSON.stringify(ktvTasksList));
+    localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
   } catch(e) {}
 
   try {
@@ -15405,6 +15502,9 @@ document.addEventListener('keydown', function(e) {
     closeInstallModeBlockModal();
     closeConfirmScanMachineModal();
     closeSoftwareUpdaterModal();
+    closeKtvNtpSyncModal();
+    closeKtvPowerOptionsModal();
+    closeKtvStartPinsModal();
     const instModal = document.getElementById('installModal');
     if (instModal && instModal.classList.contains('active')) {
       closeModal();
@@ -15666,6 +15766,316 @@ async function pauseOrResumeSync() {
 async function stopSyncProcess() {
   await fetch('/api/software_updater/control?action=stop');
 }
+
+/* ========================================================
+   HỘP THOẠI TƯƠNG TÁC LỆNH KTV: ĐỒNG BỘ NTP & POWER OPTIONS THÔNG MINH
+   ======================================================== */
+function openKtvNtpSyncModal() {
+  const modal = document.getElementById('modalKtvNtpSync');
+  const outEl = document.getElementById('ktvNtpResultBox');
+  if (outEl) outEl.style.display = 'none';
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeKtvNtpSyncModal() {
+  const modal = document.getElementById('modalKtvNtpSync');
+  if (modal) modal.style.display = 'none';
+}
+
+async function submitKtvNtpSync() {
+  let provider = 'both';
+  document.getElementsByName('ktvNtpProvider').forEach(r => {
+    if (r.checked) provider = r.value;
+  });
+  const btn = document.getElementById('btnSubmitKtvNtpSync');
+  const outBox = document.getElementById('ktvNtpResultBox');
+  if (btn) btn.disabled = true;
+  if (outBox) {
+    outBox.style.display = 'block';
+    outBox.style.background = '#f0f9ff';
+    outBox.style.borderColor = '#bae6fd';
+    outBox.style.color = '#0369a1';
+    outBox.innerText = '⏳ Đang cấu hình Windows Time (W32Time) & ép đồng bộ giờ chuẩn...';
+  }
+
+  try {
+    const res = await fetch('/api/ktv/sync_ntp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider })
+    });
+    const data = await res.json();
+    if (outBox) {
+      outBox.style.background = data.status === 'ok' ? '#f0fdf4' : '#fffbeb';
+      outBox.style.borderColor = data.status === 'ok' ? '#86efac' : '#fde68a';
+      outBox.style.color = data.status === 'ok' ? '#15803d' : '#b45309';
+      const detailLogs = Array.isArray(data.logs) && data.logs.length ? ('\n' + data.logs.join('\n')) : '';
+      outBox.innerText = (data.message || 'Hoàn tất!') + detailLogs;
+    }
+    showToast(data.message || 'Đã đồng bộ giờ NTP!');
+    if (typeof initClockAndTimeSync === 'function') initClockAndTimeSync();
+  } catch (e) {
+    if (outBox) {
+      outBox.style.background = '#fef2f2';
+      outBox.style.borderColor = '#fecaca';
+      outBox.style.color = '#b91c1c';
+      outBox.innerText = '⚠️ Lỗi kết nối server: ' + e.message;
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+let cachedPowerContext = null;
+
+const KTV_BTN_ACTION_LABELS = {
+  0: 'Không làm gì',
+  1: 'Sleep',
+  2: 'Hibernate',
+  3: 'Tắt máy',
+  4: 'Tắt màn hình'
+};
+
+async function openKtvPowerOptionsModal() {
+  const modal = document.getElementById('modalKtvPowerOptions');
+  const detectEl = document.getElementById('ktvPowerDetectedInfo');
+  const curBtnBadge = document.getElementById('ktvPowerCurrentButtonsBadge');
+  const resultBox = document.getElementById('ktvPowerResultBox');
+  if (resultBox) resultBox.style.display = 'none';
+  if (detectEl) detectEl.innerText = '⏳ Đang nhận diện tự động loại máy (Desktop / Laptop), mạng (Wi-Fi / LAN) & cài đặt nút vật lý...';
+  if (curBtnBadge) curBtnBadge.innerText = 'Đang đọc cài đặt hiện tại...';
+  if (modal) modal.style.display = 'flex';
+
+  try {
+    const res = await fetch(`/api/ktv/power_context?t=${Date.now()}`, { cache: 'no-store' });
+    const data = await res.json();
+    if (data && data.status === 'ok' && data.context) {
+      cachedPowerContext = data.context;
+      const ctx = data.context;
+      if (detectEl) {
+        detectEl.innerHTML = `🔍 Nhận diện tự động: <strong>${escapeHtml(ctx.device_label)}</strong> • Kết nối mạng: <strong>${escapeHtml(ctx.net_label)}</strong>`;
+      }
+      const cb = ctx.current_buttons || {};
+      if (curBtnBadge) {
+        if (ctx.device_type === 'laptop') {
+          curBtnBadge.innerText = `Hiện tại: Gập nắp(${KTV_BTN_ACTION_LABELS[cb.lid_dc] || cb.lid_dc}/${KTV_BTN_ACTION_LABELS[cb.lid_ac] || cb.lid_ac}) • Nguồn(${KTV_BTN_ACTION_LABELS[cb.power_btn_ac] || cb.power_btn_ac})`;
+        } else {
+          curBtnBadge.innerText = `Hiện tại: Nút Nguồn(${KTV_BTN_ACTION_LABELS[cb.power_btn_ac] || cb.power_btn_ac}) • Nút Sleep(${KTV_BTN_ACTION_LABELS[cb.sleep_btn_ac] || cb.sleep_btn_ac})`;
+        }
+      }
+      const devSel = document.getElementById('ktvPowerDeviceType');
+      const netSel = document.getElementById('ktvPowerNetType');
+      if (devSel) devSel.value = ctx.device_type || 'desktop';
+      if (netSel) netSel.value = ctx.net_type || 'wifi';
+      onKtvPowerFormChanged(true);
+    }
+  } catch (e) {
+    if (detectEl) detectEl.innerText = '⚠️ Không thể tự nhận diện phần cứng, vui lòng chọn thủ công bên dưới.';
+    onKtvPowerFormChanged(true);
+  }
+}
+
+function closeKtvPowerOptionsModal() {
+  const modal = document.getElementById('modalKtvPowerOptions');
+  if (modal) modal.style.display = 'none';
+}
+
+function onKtvPowerFormChanged(applySmartDefaults = false) {
+  const dev = (document.getElementById('ktvPowerDeviceType')?.value || 'desktop');
+  const net = (document.getElementById('ktvPowerNetType')?.value || 'wifi');
+  const desktopNetRow = document.getElementById('ktvPowerDesktopNetRow');
+  const desktopLanSleepRow = document.getElementById('ktvPowerDesktopLanSleepRow');
+  const desktopWifiNotice = document.getElementById('ktvPowerDesktopWifiNotice');
+  const laptopRows = document.getElementById('ktvPowerLaptopRows');
+  const desktopBtnsBox = document.getElementById('ktvPowerDesktopButtonsBox');
+  const laptopBtnsBox = document.getElementById('ktvPowerLaptopButtonsBox');
+  const summaryEl = document.getElementById('ktvPowerRuleSummary');
+
+  if (dev === 'desktop') {
+    if (desktopNetRow) desktopNetRow.style.display = 'block';
+    if (laptopRows) laptopRows.style.display = 'none';
+    if (desktopBtnsBox) desktopBtnsBox.style.display = 'grid';
+    if (laptopBtnsBox) laptopBtnsBox.style.display = 'none';
+
+    if (applySmartDefaults) {
+      const sBtnEl = document.getElementById('ktvPowerDesktopSBtn');
+      const pBtnEl = document.getElementById('ktvPowerDesktopPBtn');
+      if (pBtnEl) pBtnEl.value = '3';
+      if (sBtnEl) sBtnEl.value = (net === 'wifi') ? '0' : '1';
+    }
+
+    const pBtn = parseInt(document.getElementById('ktvPowerDesktopPBtn')?.value ?? '3', 10);
+    const sBtn = parseInt(document.getElementById('ktvPowerDesktopSBtn')?.value ?? (net === 'wifi' ? '0' : '1'), 10);
+
+    if (net === 'wifi') {
+      if (desktopWifiNotice) desktopWifiNotice.style.display = 'block';
+      if (desktopLanSleepRow) desktopLanSleepRow.style.display = 'none';
+      if (summaryEl) {
+        summaryEl.innerHTML = `🔒 <strong>Desktop + Wi-Fi:</strong> Bắt buộc <strong>TẮT Sleep (Never)</strong> • Nút Nguồn: <strong>${KTV_BTN_ACTION_LABELS[pBtn]}</strong> • Nút Sleep: <strong>${KTV_BTN_ACTION_LABELS[sBtn]}</strong>.`;
+      }
+    } else {
+      if (desktopWifiNotice) desktopWifiNotice.style.display = 'none';
+      if (desktopLanSleepRow) desktopLanSleepRow.style.display = 'block';
+      const lanMin = parseInt(document.getElementById('ktvPowerDesktopLanSleep')?.value || '120', 10);
+      if (summaryEl) {
+        summaryEl.innerHTML = `🔌 <strong>Desktop + Mạng dây (LAN):</strong> Sleep sau <strong>${lanMin / 60} tiếng (${lanMin}p)</strong> • Nút Nguồn: <strong>${KTV_BTN_ACTION_LABELS[pBtn]}</strong> • Nút Sleep: <strong>${KTV_BTN_ACTION_LABELS[sBtn]}</strong>.`;
+      }
+    }
+  } else {
+    if (desktopNetRow) desktopNetRow.style.display = 'none';
+    if (desktopWifiNotice) desktopWifiNotice.style.display = 'none';
+    if (desktopLanSleepRow) desktopLanSleepRow.style.display = 'none';
+    if (laptopRows) laptopRows.style.display = 'grid';
+    if (desktopBtnsBox) desktopBtnsBox.style.display = 'none';
+    if (laptopBtnsBox) laptopBtnsBox.style.display = 'flex';
+
+    const dcMin = parseInt(document.getElementById('ktvPowerLaptopDcSleep')?.value || '15', 10);
+    const acMin = parseInt(document.getElementById('ktvPowerLaptopAcSleep')?.value || '0', 10);
+    const lidDc = parseInt(document.getElementById('ktvPowerLaptopLidDc')?.value ?? '1', 10);
+    const lidAc = parseInt(document.getElementById('ktvPowerLaptopLidAc')?.value ?? '0', 10);
+    const pDc = parseInt(document.getElementById('ktvPowerLaptopPBtnDc')?.value ?? '3', 10);
+    const pAc = parseInt(document.getElementById('ktvPowerLaptopPBtnAc')?.value ?? '3', 10);
+
+    if (summaryEl) {
+      summaryEl.innerHTML = `💻 <strong>Laptop:</strong> Pin Sleep <strong>${dcMin}p</strong> / Sạc <strong>${acMin === 0 ? 'Tắt Sleep' : acMin + 'p'}</strong> • Gập nắp (Pin: <strong>${KTV_BTN_ACTION_LABELS[lidDc]}</strong> / Sạc: <strong>${KTV_BTN_ACTION_LABELS[lidAc]}</strong>) • Nút Nguồn (<strong>${KTV_BTN_ACTION_LABELS[pDc]}</strong> / <strong>${KTV_BTN_ACTION_LABELS[pAc]}</strong>).`;
+    }
+  }
+}
+
+async function applyKtvAutoPowerProfile() {
+  const dev = document.getElementById('ktvPowerDeviceType')?.value || 'desktop';
+  const net = document.getElementById('ktvPowerNetType')?.value || 'wifi';
+  const payload = {
+    mode: 'auto',
+    device_type: dev,
+    net_type: net
+  };
+
+  if (dev === 'desktop') {
+    payload.ac_sleep_min = (net === 'wifi') ? 0 : parseInt(document.getElementById('ktvPowerDesktopLanSleep')?.value || '120', 10);
+    payload.dc_sleep_min = 0;
+    payload.power_btn_ac = parseInt(document.getElementById('ktvPowerDesktopPBtn')?.value ?? '3', 10);
+    payload.sleep_btn_ac = parseInt(document.getElementById('ktvPowerDesktopSBtn')?.value ?? (net === 'wifi' ? '0' : '1'), 10);
+  } else {
+    payload.dc_sleep_min = parseInt(document.getElementById('ktvPowerLaptopDcSleep')?.value || '15', 10);
+    payload.ac_sleep_min = parseInt(document.getElementById('ktvPowerLaptopAcSleep')?.value || '0', 10);
+    payload.lid_dc = parseInt(document.getElementById('ktvPowerLaptopLidDc')?.value ?? '1', 10);
+    payload.lid_ac = parseInt(document.getElementById('ktvPowerLaptopLidAc')?.value ?? '0', 10);
+    payload.power_btn_dc = parseInt(document.getElementById('ktvPowerLaptopPBtnDc')?.value ?? '3', 10);
+    payload.power_btn_ac = parseInt(document.getElementById('ktvPowerLaptopPBtnAc')?.value ?? '3', 10);
+    payload.sleep_btn_dc = parseInt(document.getElementById('ktvPowerLaptopSBtnDc')?.value ?? '1', 10);
+    payload.sleep_btn_ac = parseInt(document.getElementById('ktvPowerLaptopSBtnAc')?.value ?? '1', 10);
+  }
+
+  const outBox = document.getElementById('ktvPowerResultBox');
+  if (outBox) {
+    outBox.style.display = 'block';
+    outBox.style.background = '#f0f9ff';
+    outBox.style.borderColor = '#bae6fd';
+    outBox.style.color = '#0369a1';
+    outBox.innerText = '⏳ Đang áp dụng cấu hình Power Options & nút vật lý qua powercfg.exe...';
+  }
+
+  try {
+    const res = await fetch('/api/ktv/apply_power_profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (outBox) {
+      outBox.style.background = data.status === 'ok' ? '#f0fdf4' : '#fef2f2';
+      outBox.style.borderColor = data.status === 'ok' ? '#86efac' : '#fecaca';
+      outBox.style.color = data.status === 'ok' ? '#15803d' : '#b91c1c';
+      outBox.innerText = (data.status === 'ok' ? '✅ ' : '⚠️ ') + (data.message || 'Hoàn tất!');
+    }
+    showToast(data.message || 'Đã áp dụng Power Options & nút vật lý!');
+  } catch (e) {
+    if (outBox) {
+      outBox.style.background = '#fef2f2';
+      outBox.style.borderColor = '#fecaca';
+      outBox.style.color = '#b91c1c';
+      outBox.innerText = '⚠️ Lỗi kết nối server: ' + e.message;
+    }
+  }
+}
+
+async function openKtvManualPowerOptions(target = 'powercfg.cpl') {
+  try {
+    const res = await fetch('/api/ktv/apply_power_profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'manual', target })
+    });
+    const data = await res.json();
+    showToast(data.message || 'Đã mở Power Options để bạn tự cấu hình!');
+  } catch (e) {
+    showToast('⚠️ Lỗi mở Power Options: ' + e.message);
+  }
+}
+
+window.openKtvNtpSyncModal = openKtvNtpSyncModal;
+window.closeKtvNtpSyncModal = closeKtvNtpSyncModal;
+window.submitKtvNtpSync = submitKtvNtpSync;
+window.openKtvPowerOptionsModal = openKtvPowerOptionsModal;
+window.closeKtvPowerOptionsModal = closeKtvPowerOptionsModal;
+window.onKtvPowerFormChanged = onKtvPowerFormChanged;
+window.applyKtvAutoPowerProfile = applyKtvAutoPowerProfile;
+window.openKtvManualPowerOptions = openKtvManualPowerOptions;
+
+function openKtvStartPinsModal() {
+  const modal = document.getElementById('modalKtvStartPins');
+  const resBox = document.getElementById('ktvStartPinsResultBox');
+  if (resBox) resBox.style.display = 'none';
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeKtvStartPinsModal() {
+  const modal = document.getElementById('modalKtvStartPins');
+  if (modal) modal.style.display = 'none';
+}
+
+async function runKtvStartPinsAction(mode) {
+  const btnClear = document.getElementById('btnRunClearStartPins');
+  const btnRestore = document.getElementById('btnRunRestoreStartPins');
+  const resBox = document.getElementById('ktvStartPinsResultBox');
+  if (btnClear) btnClear.disabled = true;
+  if (btnRestore) btnRestore.disabled = true;
+  if (resBox) {
+    resBox.style.display = 'block';
+    resBox.style.background = '#f0f9ff';
+    resBox.style.borderColor = '#bae6fd';
+    resBox.style.color = '#0369a1';
+    resBox.innerText = mode === 'restore'
+      ? '⏳ Đang gỡ mọi Policy & khôi phục Start Menu về mặc định ban đầu...'
+      : '⏳ Đang xóa sạch Pinned Start Menu, gỡ Policy & làm mới Explorer (màn hình Taskbar sẽ chớp nhẹ ~1 giây)...';
+  }
+  try {
+    const res = await fetch(`/api/run?action=clear-win11-start-pins&mode=${encodeURIComponent(mode)}&t=${Date.now()}`, { cache: 'no-store' });
+    const data = await res.json();
+    if (resBox) {
+      resBox.style.background = data.status === 'ok' ? '#f0fdf4' : '#fef2f2';
+      resBox.style.borderColor = data.status === 'ok' ? '#86efac' : '#fecaca';
+      resBox.style.color = data.status === 'ok' ? '#15803d' : '#b91c1c';
+      resBox.innerText = (data.status === 'ok' ? '✅ ' : '⚠️ ') + (data.message || 'Hoàn tất!');
+    }
+    showToast(data.message || 'Hoàn tất!');
+  } catch (e) {
+    if (resBox) {
+      resBox.style.background = '#fef2f2';
+      resBox.style.borderColor = '#fecaca';
+      resBox.style.color = '#b91c1c';
+      resBox.innerText = '⚠️ Lỗi kết nối server: ' + e.message;
+    }
+  } finally {
+    if (btnClear) btnClear.disabled = false;
+    if (btnRestore) btnRestore.disabled = false;
+  }
+}
+
+window.openKtvStartPinsModal = openKtvStartPinsModal;
+window.closeKtvStartPinsModal = closeKtvStartPinsModal;
+window.runKtvStartPinsAction = runKtvStartPinsAction;
 
 
 

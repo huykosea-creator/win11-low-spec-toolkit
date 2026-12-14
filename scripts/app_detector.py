@@ -134,6 +134,54 @@ KNOWN_APP_SIGNATURES = {
         "reg_keywords": ["foxit pdf reader", "foxit reader"],
         "shortcuts": ["Foxit PDF Reader.lnk", "Foxit Reader.lnk"]
     },
+    "adobe-reader": {
+        "exe_paths": [
+            r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe",
+            r"C:\Program Files (x86)\Adobe\Acrobat Reader DC\Reader\AcroRd32.exe",
+            r"C:\Program Files\Adobe\Acrobat Reader DC\Reader\AcroRd32.exe"
+        ],
+        "reg_keywords": ["adobe acrobat reader", "adobe reader", "adobe acrobat (64-bit)"],
+        "shortcuts": ["Adobe Acrobat.lnk", "Adobe Acrobat Reader.lnk", "Adobe Reader.lnk"]
+    },
+    "sumatrapdf": {
+        "exe_paths": [
+            os.path.expandvars(r"%LOCALAPPDATA%\SumatraPDF\SumatraPDF.exe"),
+            r"C:\Program Files\SumatraPDF\SumatraPDF.exe",
+            r"C:\Program Files (x86)\SumatraPDF\SumatraPDF.exe"
+        ],
+        "reg_keywords": ["sumatrapdf"],
+        "shortcuts": ["SumatraPDF.lnk"]
+    },
+    "zalo": {
+        "exe_paths": [
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Zalo\Zalo.exe"),
+            os.path.expandvars(r"%LOCALAPPDATA%\Zalo\Zalo.exe"),
+            r"C:\Program Files\Zalo\Zalo.exe",
+            r"C:\Program Files (x86)\Zalo\Zalo.exe"
+        ],
+        "reg_keywords": ["zalo"],
+        "shortcuts": ["Zalo.lnk"]
+    },
+    "viber": {
+        "exe_paths": [
+            os.path.expandvars(r"%LOCALAPPDATA%\Viber\Viber.exe"),
+            r"C:\Program Files\Viber\Viber.exe",
+            r"C:\Program Files (x86)\Viber\Viber.exe"
+        ],
+        "reg_keywords": ["viber"],
+        "shortcuts": ["Viber.lnk"]
+    },
+    "minitool-partition-wizard": {
+        "exe_paths": [
+            r"C:\Program Files\MiniTool Partition Wizard 12\partitionwizard.exe",
+            r"C:\Program Files\MiniTool Partition Wizard 13\partitionwizard.exe",
+            r"C:\Program Files\MiniTool Partition Wizard\partitionwizard.exe",
+            r"C:\Program Files (x86)\MiniTool Partition Wizard 12\partitionwizard.exe",
+            r"C:\Program Files (x86)\MiniTool Partition Wizard\partitionwizard.exe"
+        ],
+        "reg_keywords": ["minitool partition wizard"],
+        "shortcuts": ["MiniTool Partition Wizard.lnk"]
+    },
     "mem-reduct": {
         "exe_paths": [
             r"C:\Program Files\Mem Reduct\memreduct.exe",

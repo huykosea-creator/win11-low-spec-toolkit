@@ -8,7 +8,7 @@
   <meta property="og:title" content="Trung Tâm Bảo Trì, Sửa Chữa &amp; Nâng Cấp Máy Tính" />
   <meta property="og:description" content="Bộ công cụ kỹ thuật viên chuyên sâu: Cài đặt phần mềm, kiểm tra phần cứng, dọn dẹp tối ưu và nâng cấp máy tính toàn diện." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="/assets/css/fluent.css?v=20261118b">
+  <link rel="stylesheet" href="/assets/css/fluent.css?v=20261211a">
 </head>
 <body>
 
@@ -234,7 +234,7 @@
               <div class="app-group-icon">⚡</div>
               <div>
                 <div class="app-group-title">PHẦN 3: THIẾT YẾU KHÔNG CẦN LICENSE 2 (REMOTE MÃ NGUỒN MỞ, PDF &amp; MEDIA MIỄN PHÍ)</div>
-                <div class="app-group-sub">Phân khu: Điều khiển từ xa miễn phí (RustDesk / UltraViewer) • Đọc PDF (Foxit) • Xem phim/nhạc mã nguồn mở (VLC) • Trình duyệt Cốc Cốc</div>
+                <div class="app-group-sub">Phân khu: Remote miễn phí (RustDesk / UltraViewer) • Đọc PDF (Foxit / Adobe Reader / SumatraPDF) • Liên lạc (Zalo / Viber) • VPN (OpenVPN Connect) • Media (VLC) • Trình duyệt Cốc Cốc</div>
               </div>
             </div>
           </div>
@@ -276,7 +276,7 @@
               <div class="app-group-icon">👨‍💻</div>
               <div>
                 <div class="app-group-title">PHẦN 6: DÀNH RIÊNG CHO IT — DEVELOPER TOOLS &amp; QUẢN TRỊ MẠNG (CONTAINER, NODE.JS 24, SSH, IP/WIRESHARK &amp; AI)</div>
-                <div class="app-group-sub">Phân khu: Code (VS Code / Notepad++) • Container, DB &amp; Runtime (Docker / Node.js 24 / Git / Postman / DBeaver) • SSH (MobaXterm / PuTTY / WinSCP) • Quét IP &amp; Mạng (Advanced IP Scanner / Wireshark / Nmap / OpenVPN / Tailscale) • AI (Antigravity / Claude / ChatGPT)</div>
+                <div class="app-group-sub">Phân khu: Code (VS Code / Notepad++) • Container, DB &amp; Runtime (Docker / Node.js 24 / Git / Postman / DBeaver) • SSH (MobaXterm / PuTTY / WinSCP) • Quét IP &amp; Mạng (Advanced IP Scanner / Wireshark / Nmap / Tailscale) • Ổ cứng (MiniTool Partition Wizard) • AI (Antigravity / Claude / ChatGPT)</div>
               </div>
             </div>
           </div>
@@ -9718,6 +9718,289 @@
     </div>
   </div>
 
+  <!-- Modal Đồng Bộ Giờ NTP (Google / Windows) -->
+  <div id="modalKtvNtpSync" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeKtvNtpSyncModal()">
+    <div class="modal-card" style="max-width:520px; width:94%; padding:0; border-radius:14px; overflow:hidden;" onclick="event.stopPropagation()">
+      <div style="background:linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color:#ffffff; padding:15px 18px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">🌐</span>
+          <div>
+            <div style="font-size:15px; font-weight:800;">Đồng Bộ Giờ Với Server Google / Windows</div>
+            <div style="font-size:11.5px; opacity:0.9;">Cấu hình máy chủ NTP (W32Time) &amp; ép đồng bộ giờ chuẩn ngay</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeKtvNtpSyncModal()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:14px;">✕</button>
+      </div>
+      <div style="padding:16px 18px; display:flex; flex-direction:column; gap:10px;">
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; cursor:pointer; background:#f8fafc;">
+          <input type="radio" name="ktvNtpProvider" value="google" style="margin-top:3px;">
+          <div>
+            <div style="font-weight:800; font-size:13px; color:#0f172a;">🟢 Máy chủ Google NTP (<code>time.google.com</code>)</div>
+            <div style="font-size:11.5px; color:#475569;">Độ ổn định cực cao, phản hồi nhanh tại Việt Nam, tránh lỗi timeout của Windows Time mặc định.</div>
+          </div>
+        </label>
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; cursor:pointer; background:#f8fafc;">
+          <input type="radio" name="ktvNtpProvider" value="windows" style="margin-top:3px;">
+          <div>
+            <div style="font-weight:800; font-size:13px; color:#0f172a;">🪟 Máy chủ Windows NTP (<code>time.windows.com</code>)</div>
+            <div style="font-size:11.5px; color:#475569;">Máy chủ đồng bộ thời gian chính thức mặc định của Microsoft Windows.</div>
+          </div>
+        </label>
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1.5px solid #93c5fd; border-radius:10px; cursor:pointer; background:#eff6ff;">
+          <input type="radio" name="ktvNtpProvider" value="both" checked style="margin-top:3px;">
+          <div>
+            <div style="font-weight:800; font-size:13px; color:#1d4ed8;">⚡ Kết hợp Cả 2 (<code>time.google.com</code> + <code>time.windows.com</code> — Khuyên dùng)</div>
+            <div style="font-size:11.5px; color:#334155;">Ưu tiên đồng bộ qua Google, tự động dự phòng qua Microsoft Windows nếu 1 máy chủ bận.</div>
+          </div>
+        </label>
+        <div id="ktvNtpResultBox" style="display:none; padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; white-space:pre-line;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px; border-top:1px solid #e2e8f0;">
+          <button type="button" class="btn btn-outline" onclick="closeKtvNtpSyncModal()">Đóng</button>
+          <button type="button" class="btn btn-run" id="btnSubmitKtvNtpSync" onclick="submitKtvNtpSync()">⚡ Cấu Hình &amp; Đồng Bộ Ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Hỏi Chế Độ Power Options, Sleep & Nút Vật Lý / Gập Nắp Laptop -->
+  <div id="modalKtvPowerOptions" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeKtvPowerOptionsModal()">
+    <div class="modal-card" style="max-width:680px; width:95%; max-height:92vh; display:flex; flex-direction:column; padding:0; border-radius:14px; overflow:hidden;" onclick="event.stopPropagation()">
+      <div style="background:linear-gradient(135deg, #0f766e 0%, #0284c7 100%); color:#ffffff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">⚡</span>
+          <div>
+            <div style="font-size:15px; font-weight:800;">Cấu Hình Power Options, Chế Độ Sleep &amp; Nút Vật Lý / Gập Nắp</div>
+            <div style="font-size:11.5px; opacity:0.9;">Tự động chuẩn hóa Sleep, hành động gập nắp Laptop, nút Nguồn &amp; nút Sleep hoặc mở tự setup</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeKtvPowerOptionsModal()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:14px;">✕</button>
+      </div>
+      <div style="padding:14px 18px; display:flex; flex-direction:column; gap:11px; overflow-y:auto;">
+        <!-- Thanh nhận diện phần cứng tự động -->
+        <div id="ktvPowerDetectedInfo" style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:9px; padding:9px 12px; font-size:12px; color:#0369a1;">
+          ⏳ Đang nhận diện thiết bị...
+        </div>
+
+        <!-- Phương án 1: Tự động bật chế độ mặc định chuẩn KTV -->
+        <div style="border:1.5px solid #86efac; background:#f0fdf4; border-radius:11px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:13.5px; font-weight:800; color:#15803d;">⚡ Lựa chọn 1: Tự Động Bật Chế Độ Mặc Định Chuẩn KTV</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">Loại thiết bị:</label>
+              <select id="ktvPowerDeviceType" onchange="onKtvPowerFormChanged(true)" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; background:#fff;">
+                <option value="desktop">🖥️ Desktop (Máy bàn - Luôn cắm điện)</option>
+                <option value="laptop">💻 Laptop (Có Pin + Sạc)</option>
+              </select>
+            </div>
+            <div id="ktvPowerDesktopNetRow">
+              <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">Kết nối mạng của Desktop:</label>
+              <select id="ktvPowerNetType" onchange="onKtvPowerFormChanged(true)" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; background:#fff;">
+                <option value="wifi">📶 Dùng Wi-Fi (Bắt buộc TẮT Sleep)</option>
+                <option value="lan">🔌 Dùng Mạng Dây LAN (Sleep 1–3 tiếng)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Desktop + Wi-Fi notice -->
+          <div id="ktvPowerDesktopWifiNotice" style="display:none; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:8px 10px; font-size:12px; color:#9a3412;">
+            ⚠️ <strong>Desktop đang dùng Wi-Fi:</strong> Hệ thống bắt buộc chọn <strong>Không Sleep (Never / 0 phút)</strong> để tránh ngắt kết nối Wi-Fi khi máy chờ.
+          </div>
+
+          <!-- Desktop + LAN Sleep selector (1-3 hours) -->
+          <div id="ktvPowerDesktopLanSleepRow" style="display:none;">
+            <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">Thời gian Sleep khi cắm điện (Desktop mạng dây LAN):</label>
+            <select id="ktvPowerDesktopLanSleep" onchange="onKtvPowerFormChanged()" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; background:#fff;">
+              <option value="60">1 tiếng (60 phút)</option>
+              <option value="120" selected>2 tiếng (120 phút — Mặc định khuyên dùng)</option>
+              <option value="180">3 tiếng (180 phút)</option>
+            </select>
+          </div>
+
+          <!-- Laptop Pin & Plugged-in Sleep rows -->
+          <div id="ktvPowerLaptopRows" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">🔋 Khi dùng Pin (Tự động Sleep sau):</label>
+              <select id="ktvPowerLaptopDcSleep" onchange="onKtvPowerFormChanged()" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; background:#fff;">
+                <option value="15" selected>15 phút (Mặc định)</option>
+                <option value="20">20 phút</option>
+                <option value="30">30 phút</option>
+                <option value="45">45 phút</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">🔌 Khi cắm Sạc (Tự động Sleep):</label>
+              <select id="ktvPowerLaptopAcSleep" onchange="onKtvPowerFormChanged()" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; background:#fff;">
+                <option value="0" selected>Tắt chế độ Sleep (Never — Mặc định)</option>
+                <option value="60">1 tiếng (60 phút)</option>
+                <option value="120">2 tiếng (120 phút)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- CẤU HÌNH NÚT VẬT LÝ (POWER / SLEEP) & GẬP NẮP LAPTOP -->
+          <div style="background:#ffffff; border:1px solid #a7f3d0; border-radius:9px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <div style="font-size:12.5px; font-weight:800; color:#0f766e;">🔘 Hành Động Nút Vật Lý (Power / Sleep) &amp; Gập Nắp Laptop</div>
+              <span id="ktvPowerCurrentButtonsBadge" style="font-size:11px; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:999px;">Đang đọc cài đặt hiện tại...</span>
+            </div>
+
+            <!-- Desktop Physical Buttons -->
+            <div id="ktvPowerDesktopButtonsBox" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+              <div>
+                <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">⏻ Khi bấm nút Nguồn (Power Button):</label>
+                <select id="ktvPowerDesktopPBtn" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:7px; font-size:12px; background:#fff;">
+                  <option value="3" selected>Tắt máy (Shut down — Mặc định)</option>
+                  <option value="0">Không làm gì (Chống bấm nhầm)</option>
+                  <option value="4">Tắt màn hình (Turn off display)</option>
+                  <option value="1">Chế độ ngủ (Sleep)</option>
+                  <option value="2">Ngủ đông (Hibernate)</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">🌙 Khi bấm nút Sleep (Phím/Case):</label>
+                <select id="ktvPowerDesktopSBtn" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:7px; font-size:12px; background:#fff;">
+                  <option value="0">Không làm gì (Khuyên dùng cho Wi-Fi)</option>
+                  <option value="1" selected>Chế độ ngủ (Sleep)</option>
+                  <option value="4">Tắt màn hình (Turn off display)</option>
+                  <option value="2">Ngủ đông (Hibernate)</option>
+                  <option value="3">Tắt máy (Shut down)</option>
+                </select>
+              </div>
+              <div style="grid-column:1 / -1; font-size:11px; color:#64748b; background:#f8fafc; border-radius:6px; padding:6px 8px; border:1px dashed #cbd5e1;">
+                ℹ️ <strong>Lưu ý về nút Reset cứng trên vỏ Case PC:</strong> Nút Reset đấu nối trực tiếp vào chân mạch phần cứng <code>RESET_SW</code> trên Mainboard nên Windows không thể đổi lệnh qua phần mềm (chỉ ngắt dây <code>RESET_SW</code> trên main nếu muốn vô hiệu hóa vật lý).
+              </div>
+            </div>
+
+            <!-- Laptop Lid & Physical Buttons (DC vs AC) -->
+            <div id="ktvPowerLaptopButtonsBox" style="display:none; flex-direction:column; gap:8px;">
+              <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; align-items:center; font-size:11.5px; font-weight:800; color:#475569; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
+                <div>Hành động vật lý</div>
+                <div>🔋 Khi dùng Pin (DC)</div>
+                <div>🔌 Khi cắm Sạc (AC)</div>
+              </div>
+              <!-- Row 1: Lid close -->
+              <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; align-items:center;">
+                <div style="font-size:12px; font-weight:700; color:#0f172a;">💻 Gập nắp Laptop (Close lid)</div>
+                <select id="ktvPowerLaptopLidDc" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; background:#fff;">
+                  <option value="1" selected>Sleep (An toàn bỏ balo)</option>
+                  <option value="0">Không làm gì</option>
+                  <option value="2">Hibernate (Ngủ đông)</option>
+                  <option value="3">Tắt máy (Shut down)</option>
+                </select>
+                <select id="ktvPowerLaptopLidAc" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; background:#fff;">
+                  <option value="0" selected>Không làm gì (Tiện cắm màn rời)</option>
+                  <option value="1">Sleep (Ngủ)</option>
+                  <option value="2">Hibernate (Ngủ đông)</option>
+                  <option value="3">Tắt máy (Shut down)</option>
+                </select>
+              </div>
+              <!-- Row 2: Power button -->
+              <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; align-items:center;">
+                <div style="font-size:12px; font-weight:700; color:#0f172a;">⏻ Bấm nút Nguồn (Power)</div>
+                <select id="ktvPowerLaptopPBtnDc" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; background:#fff;">
+                  <option value="3" selected>Tắt máy (Shut down)</option>
+                  <option value="0">Không làm gì (Chống chạm nhầm)</option>
+                  <option value="1">Sleep (Ngủ)</option>
+                  <option value="4">Tắt màn hình</option>
+                  <option value="2">Hibernate (Ngủ đông)</option>
+                </select>
+                <select id="ktvPowerLaptopPBtnAc" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; background:#fff;">
+                  <option value="3" selected>Tắt máy (Shut down)</option>
+                  <option value="0">Không làm gì (Chống chạm nhầm)</option>
+                  <option value="1">Sleep (Ngủ)</option>
+                  <option value="4">Tắt màn hình</option>
+                  <option value="2">Hibernate (Ngủ đông)</option>
+                </select>
+              </div>
+              <!-- Row 3: Sleep button -->
+              <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; align-items:center;">
+                <div style="font-size:12px; font-weight:700; color:#0f172a;">🌙 Bấm nút Sleep (Fn+Sleep)</div>
+                <select id="ktvPowerLaptopSBtnDc" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; background:#fff;">
+                  <option value="1" selected>Sleep (Ngủ)</option>
+                  <option value="0">Không làm gì</option>
+                  <option value="4">Tắt màn hình</option>
+                  <option value="2">Hibernate (Ngủ đông)</option>
+                  <option value="3">Tắt máy (Shut down)</option>
+                </select>
+                <select id="ktvPowerLaptopSBtnAc" onchange="onKtvPowerFormChanged()" style="width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; background:#fff;">
+                  <option value="1" selected>Sleep (Ngủ)</option>
+                  <option value="0">Không làm gì</option>
+                  <option value="4">Tắt màn hình</option>
+                  <option value="2">Hibernate (Ngủ đông)</option>
+                  <option value="3">Tắt máy (Shut down)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="ktvPowerRuleSummary" style="background:#ffffff; border:1px solid #bbf7d0; border-radius:8px; padding:8px 10px; font-size:12px; color:#1e293b;"></div>
+
+          <button type="button" class="btn btn-run" onclick="applyKtvAutoPowerProfile()" style="width:100%; justify-content:center; padding:9px 14px; font-weight:800;">
+            ✔ Áp Dụng Tự Động Chế Độ Nguồn &amp; Nút Vật Lý Này Ngay
+          </button>
+        </div>
+
+        <!-- Phương án 2: Mở để user tự setup theo ý muốn -->
+        <div style="border:1px solid #cbd5e1; background:#f8fafc; border-radius:11px; padding:11px 14px;">
+          <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:7px;">🛠️ Lựa chọn 2: Mở Bảng Power Options Để Tự Setup Theo Ý Mình</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="openKtvManualPowerOptions('control_buttons')" style="flex:1; min-width:170px; justify-content:center; font-size:11.5px; font-weight:700;">
+              🔘 Cài Đặt Nút Nguồn &amp; Gập Nắp
+            </button>
+            <button type="button" class="btn btn-outline" onclick="openKtvManualPowerOptions('powercfg.cpl')" style="flex:1; min-width:150px; justify-content:center; font-size:11.5px; font-weight:700;">
+              ⚙️ Control Panel (powercfg.cpl)
+            </button>
+            <button type="button" class="btn btn-outline" onclick="openKtvManualPowerOptions('ms-settings:powersleep')" style="flex:1; min-width:150px; justify-content:center; font-size:11.5px; font-weight:700;">
+              🪟 Win 11 Power &amp; Sleep
+            </button>
+          </div>
+        </div>
+
+        <div id="ktvPowerResultBox" style="display:none; padding:9px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px;"></div>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeKtvPowerOptionsModal()">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Quản Lý Pinned Start Menu Windows 11 (Xóa Sạch An Toàn / Khôi Phục Mặc Định) -->
+  <div id="modalKtvStartPins" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeKtvStartPinsModal()">
+    <div class="modal-card" style="max-width:540px; width:94%; padding:0; border-radius:14px; overflow:hidden;" onclick="event.stopPropagation()">
+      <div style="background:linear-gradient(135deg, #4f46e5 0%, #2563eb 100%); color:#ffffff; padding:15px 18px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">📌</span>
+          <div>
+            <div style="font-size:15px; font-weight:800;">Quản Lý Pinned Start Menu Windows 11</div>
+            <div style="font-size:11.5px; opacity:0.9;">Xóa sạch ghim mặc định an toàn (tự gỡ Policy) hoặc khôi phục mặc định ban đầu</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeKtvStartPinsModal()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:14px;">✕</button>
+      </div>
+      <div style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;">
+        <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:11px 13px; font-size:12px; color:#166534;">
+          <strong>🛡️ Cơ chế an toàn (Không khóa Pin to Start &amp; Không tắt Explorer):</strong> Tool chỉ ghi tạm khóa <code>ConfigureStartPins</code> vài giây để Windows sinh <code>start2.bin</code> trống sạch, sau đó <strong>tự động xóa ngay khóa Policy</strong> và chỉ nạp lại <code>StartMenuExperienceHost</code> (không làm mất thanh Taskbar) để người dùng tự do chuột phải → <strong>Pin to Start</strong> thủ công.
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" class="btn btn-run" id="btnRunClearStartPins" onclick="runKtvStartPinsAction('clear')" style="width:100%; justify-content:center; padding:10px 14px; font-weight:800;">
+            🧹 Xóa Sạch Pinned Start Menu Win 11 (Tự Gỡ Policy)
+          </button>
+          <button type="button" class="btn btn-outline" id="btnRunRestoreStartPins" onclick="runKtvStartPinsAction('restore')" style="width:100%; justify-content:center; padding:9px 14px; font-weight:700; color:#b45309; border-color:#fcd34d; background:#fffbeb;">
+            ↩️ Khôi Phục Start Menu Về Mặc Định Ban Đầu (Gỡ Mọi Policy)
+          </button>
+        </div>
+
+        <div id="ktvStartPinsResultBox" style="display:none; padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; white-space:pre-line;"></div>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeKtvStartPinsModal()">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div class="toast" id="toast">Thông báo</div>
 
@@ -9729,7 +10012,7 @@
   </div>
 
   <script src="/assets/js/disk_kb.js?v=20261112c"></script>
-  <script src="/assets/js/app.js?v=20261118b"></script>
+  <script src="/assets/js/app.js?v=20261211a"></script>
   <script src="/assets/js/import_scan.js?v=20261112c"></script>
 </body>
 </html>

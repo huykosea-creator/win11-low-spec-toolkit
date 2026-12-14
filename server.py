@@ -830,8 +830,18 @@ def run_sequential_install(app_items: list, delay_seconds: int = 3) -> None:
                         cmd = [target_file, "/S"]
                     elif app_id == "docker-desktop":
                         cmd = [target_file, "install", "--quiet", "--accept-license"]
-                    elif app_id in ("git", "winscp", "vscode"):
+                    elif app_id in ("git", "winscp", "vscode", "minitool-partition-wizard"):
                         cmd = [target_file, "/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-"]
+                    elif app_id == "adobe-reader":
+                        cmd = [target_file, "/sAll", "/rs", "/rps", "/msi", "EULA_ACCEPT=YES"]
+                    elif app_id == "sumatrapdf":
+                        cmd = [target_file, "-install", "-s"]
+                    elif app_id == "viber":
+                        cmd = [target_file, "/install", "/quiet", "/norestart"]
+                    elif app_id == "zalo":
+                        cmd = [target_file, "/S"]
+                    elif app_id == "openvpn-connect":
+                        cmd = [target_file, "/quiet", "/norestart"]
                     elif app_id == "advanced-ip-scanner":
                         cmd = [target_file, "/VERYSILENT", "/NORESTART"]
                     elif app_id in ("wireshark", "nmap", "dbeaver"):
@@ -1007,8 +1017,8 @@ def run_sequential_install(app_items: list, delay_seconds: int = 3) -> None:
 # ==============================================================================
 # CÁC HÀM TIỆN ÍCH HỆ THỐNG NATIVE PYTHON (KHÔNG GỌI CHUỖI LỆNH ẨN GÂY NGHI NGỜ)
 # ==============================================================================
-def _broadcast_setting_change() -> None:
-    """Thông báo cho Windows cập nhật giao diện mà không cần tắt explorer.exe."""
+def _broadcast_setting_change(lparam: str = "ImmersiveColorSet") -> None:
+    """Thông báo cho Windows cập nhật giao diện/định dạng ngày giờ mà không cần tắt explorer.exe."""
     try:
         HWND_BROADCAST = 0xFFFF
         WM_SETTINGCHANGE = 0x001A
@@ -1018,7 +1028,7 @@ def _broadcast_setting_change() -> None:
             HWND_BROADCAST,
             WM_SETTINGCHANGE,
             0,
-            "ImmersiveColorSet",
+            lparam,
             SMTO_ABORTIFHUNG,
             1000,
             ctypes.byref(result),
@@ -1030,6 +1040,520 @@ def _broadcast_setting_change() -> None:
 def _set_hkcu_value(subkey: str, name: str, value, reg_type: int) -> None:
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, subkey, 0, winreg.KEY_SET_VALUE) as k:
         winreg.SetValueEx(k, name, 0, reg_type, value)
+
+
+def _set_hklm_value(subkey: str, name: str, value, reg_type: int) -> None:
+    with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, subkey, 0, winreg.KEY_SET_VALUE) as k:
+        winreg.SetValueEx(k, name, 0, reg_type, value)
+
+
+def _apply_datetime_format_12h_dmy() -> tuple:
+    """Chỉnh định dạng hiển thị giờ thành h:mm AM/PM và ngày thành dd/MM/yyyy qua Registry HKCU."""
+    try:
+        intl_key = r"Control Panel\International"
+        _set_hkcu_value(intl_key, "sShortDate", "dd/MM/yyyy", winreg.REG_SZ)
+        _set_hkcu_value(intl_key, "sLongDate", "dddd, dd/MM/yyyy", winreg.REG_SZ)
+        _set_hkcu_value(intl_key, "sShortTime", "h:mm tt", winreg.REG_SZ)
+        _set_hkcu_value(intl_key, "sTimeFormat", "h:mm:ss tt", winreg.REG_SZ)
+        _set_hkcu_value(intl_key, "s1159", "AM", winreg.REG_SZ)
+        _set_hkcu_value(intl_key, "s2359", "PM", winreg.REG_SZ)
+        _set_hkcu_value(intl_key, "iTime", "0", winreg.REG_SZ)
+        _set_hkcu_value(intl_key, "iTLZero", "0", winreg.REG_SZ)
+        _broadcast_setting_change("intl")
+        return True, "Đã chỉnh định dạng Giờ (h:mm AM/PM) và Ngày (dd/MM/yyyy) thành công! Đồng hồ thanh Taskbar đã tự động cập nhật."
+    except Exception as exc:
+        return False, f"Không thể cập nhật định dạng Ngày/Giờ: {exc}"
+
+
+_BUTTON_ACTION_LABELS = {
+    0: "Không làm gì",
+    1: "Sleep (Ngủ)",
+    2: "Hibernate (Ngủ đông)",
+    3: "Tắt máy (Shut down)",
+    4: "Tắt màn hình",
+}
+
+
+def _read_current_button_actions() -> dict:
+    """Đọc trạng thái hiện tại của nút Nguồn, nút Sleep và hành động Gập nắp Laptop qua powercfg /qh."""
+    info = {
+        "power_btn_ac": 3,
+        "power_btn_dc": 3,
+        "sleep_btn_ac": 1,
+        "sleep_btn_dc": 1,
+        "lid_ac": 1,
+        "lid_dc": 1,
+    }
+    try:
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        res = subprocess.run(
+            ["powercfg.exe", "/qh", "SCHEME_CURRENT", "SUB_BUTTONS"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=6,
+            creationflags=flags,
+        )
+        out = res.stdout or ""
+        cur_alias = ""
+        for raw_line in out.splitlines():
+            line = raw_line.strip()
+            if "GUID Alias:" in line:
+                cur_alias = line.split("GUID Alias:", 1)[1].strip().upper()
+            elif line.startswith("Current AC Power Setting Index:"):
+                m = re.search(r"0x([0-9a-fA-F]+)", line)
+                if m:
+                    val = int(m.group(1), 16)
+                    if cur_alias == "PBUTTONACTION":
+                        info["power_btn_ac"] = val
+                    elif cur_alias == "SBUTTONACTION":
+                        info["sleep_btn_ac"] = val
+                    elif cur_alias == "LIDACTION":
+                        info["lid_ac"] = val
+            elif line.startswith("Current DC Power Setting Index:"):
+                m = re.search(r"0x([0-9a-fA-F]+)", line)
+                if m:
+                    val = int(m.group(1), 16)
+                    if cur_alias == "PBUTTONACTION":
+                        info["power_btn_dc"] = val
+                    elif cur_alias == "SBUTTONACTION":
+                        info["sleep_btn_dc"] = val
+                    elif cur_alias == "LIDACTION":
+                        info["lid_dc"] = val
+    except Exception:
+        pass
+    return info
+
+
+def _detect_power_context() -> dict:
+    """Tự động phát hiện loại máy (Laptop hay Desktop), loại mạng (Wi-Fi hay LAN) và trạng thái nút vật lý/gập nắp."""
+    from scripts import wifi_manager as wm
+
+    has_battery = False
+    ac_online = True
+    try:
+        class SYSTEM_POWER_STATUS(ctypes.Structure):
+            _fields_ = [
+                ("ACLineStatus", ctypes.c_byte),
+                ("BatteryFlag", ctypes.c_byte),
+                ("BatteryLifePercent", ctypes.c_byte),
+                ("SystemStatusFlag", ctypes.c_byte),
+                ("BatteryLifeTime", ctypes.c_ulong),
+                ("BatteryFullLifeTime", ctypes.c_ulong),
+            ]
+        sps = SYSTEM_POWER_STATUS()
+        if ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(sps)):
+            # BatteryFlag == 128 nghĩa là không có pin (Desktop)
+            bflag = sps.BatteryFlag & 0xFF
+            has_battery = (bflag != 128 and bflag != 255)
+            ac_online = ((sps.ACLineStatus & 0xFF) == 1)
+    except Exception:
+        has_battery = False
+
+    device_type = "laptop" if has_battery else "desktop"
+
+    net_type = "wifi"
+    eth_connected = False
+    wifi_connected = False
+    net_summary = "Wi-Fi"
+    try:
+        rd = wm.check_network_readiness(force_adapter_refresh=False)
+        eth_connected = bool(rd.get("ethernet_connected"))
+        wifi_connected = bool(rd.get("wifi_connected"))
+        if eth_connected:
+            net_type = "lan"
+            net_summary = "Mạng dây (Ethernet LAN)"
+        elif wifi_connected:
+            net_type = "wifi"
+            ssid = rd.get("connected_ssid") or "Wi-Fi"
+            net_summary = f"Wi-Fi ({ssid})"
+        else:
+            net_type = "wifi"
+            net_summary = "Chưa cắm dây LAN (Mặc định Wi-Fi)"
+    except Exception:
+        pass
+
+    current_buttons = _read_current_button_actions()
+
+    if device_type == "desktop":
+        if net_type == "wifi":
+            rec_ac_sleep = 0
+            rec_dc_sleep = 0
+            rec_buttons = {"power_btn_ac": 3, "sleep_btn_ac": 0, "lid_ac": 0, "lid_dc": 1}
+            rec_desc = "Desktop dùng Wi-Fi: BẮT BUỘC tắt Sleep (Never / 0 phút) • Nút nguồn: Tắt máy • Nút Sleep: Không làm gì."
+        else:
+            rec_ac_sleep = 120
+            rec_dc_sleep = 0
+            rec_buttons = {"power_btn_ac": 3, "sleep_btn_ac": 1, "lid_ac": 0, "lid_dc": 1}
+            rec_desc = "Desktop dùng mạng dây (LAN): Cho phép Sleep sau 2 tiếng (1–3 tiếng) • Nút nguồn: Tắt máy • Nút Sleep: Sleep."
+    else:
+        rec_dc_sleep = 15
+        rec_ac_sleep = 0
+        rec_buttons = {
+            "power_btn_dc": 3,
+            "power_btn_ac": 3,
+            "sleep_btn_dc": 1,
+            "sleep_btn_ac": 1,
+            "lid_dc": 1,
+            "lid_ac": 0,
+        }
+        rec_desc = "Laptop: Dùng pin Sleep 15p & Gập nắp Sleep • Cắm sạc tắt Sleep & Gập nắp không làm gì • Nút nguồn: Tắt máy."
+
+    return {
+        "device_type": device_type,
+        "device_label": "Laptop (Có Pin)" if device_type == "laptop" else "Desktop (Máy Bàn - Luôn Cắm Điện)",
+        "has_battery": has_battery,
+        "ac_online": ac_online,
+        "net_type": net_type,
+        "net_label": net_summary,
+        "ethernet_connected": eth_connected,
+        "wifi_connected": wifi_connected,
+        "current_buttons": current_buttons,
+        "recommended": {
+            "ac_sleep_min": rec_ac_sleep,
+            "dc_sleep_min": rec_dc_sleep,
+            "ac_monitor_min": 15,
+            "dc_monitor_min": 10,
+            "buttons": rec_buttons,
+            "summary": rec_desc,
+        },
+    }
+
+
+def _clamp_btn_action(val, default_val: int, allow_display_off: bool = True) -> int:
+    try:
+        iv = int(val)
+    except Exception:
+        return default_val
+    max_v = 4 if allow_display_off else 3
+    return iv if 0 <= iv <= max_v else default_val
+
+
+def _apply_smart_power_profile(
+    device_type: str = "auto",
+    net_type: str = "auto",
+    ac_sleep_min=None,
+    dc_sleep_min=None,
+    ac_monitor_min: int = 15,
+    dc_monitor_min: int = 10,
+    power_btn_ac=None,
+    power_btn_dc=None,
+    sleep_btn_ac=None,
+    sleep_btn_dc=None,
+    lid_ac=None,
+    lid_dc=None,
+) -> tuple:
+    """Áp dụng cấu hình Power Options, Sleep & nút vật lý / gập nắp Laptop qua powercfg.exe chính thống."""
+    ctx = _detect_power_context()
+    dev = device_type if device_type in ("desktop", "laptop") else ctx["device_type"]
+    net = net_type if net_type in ("wifi", "lan") else ctx["net_type"]
+
+    try:
+        ac_mon = max(0, int(ac_monitor_min if ac_monitor_min is not None else 15))
+        dc_mon = max(0, int(dc_monitor_min if dc_monitor_min is not None else 10))
+    except Exception:
+        ac_mon, dc_mon = 15, 10
+
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    applied_cmds = []
+
+    if dev == "desktop":
+        if net == "wifi":
+            # Quy tắc bắt buộc: Desktop dùng Wi-Fi không bật chế độ Sleep
+            ac_slp = 0
+            pbtn_ac = _clamp_btn_action(power_btn_ac, 3, allow_display_off=True)
+            sbtn_ac = _clamp_btn_action(sleep_btn_ac, 0, allow_display_off=True)
+        else:
+            try:
+                ac_slp = int(ac_sleep_min) if ac_sleep_min is not None else 120
+            except Exception:
+                ac_slp = 120
+            if ac_slp < 60 or ac_slp > 180:
+                ac_slp = 120
+            pbtn_ac = _clamp_btn_action(power_btn_ac, 3, allow_display_off=True)
+            sbtn_ac = _clamp_btn_action(sleep_btn_ac, 1, allow_display_off=True)
+        cmds = [
+            ["powercfg.exe", "/change", "standby-timeout-ac", str(ac_slp)],
+            ["powercfg.exe", "/change", "monitor-timeout-ac", str(ac_mon)],
+            ["powercfg.exe", "/change", "hibernate-timeout-ac", "0"],
+            ["powercfg.exe", "/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "PBUTTONACTION", str(pbtn_ac)],
+            ["powercfg.exe", "/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "SBUTTONACTION", str(sbtn_ac)],
+            ["powercfg.exe", "/setactive", "SCHEME_CURRENT"],
+        ]
+        summary_msg = (
+            f"Đã cấu hình Power Options cho Desktop ({'Wi-Fi — Bắt buộc Tắt Sleep' if net == 'wifi' else f'Mạng dây LAN — Sleep sau {ac_slp} phút ({ac_slp // 60} giờ)'}, Tắt màn hình: {ac_mon} phút) • "
+            f"Nút Nguồn: {_BUTTON_ACTION_LABELS.get(pbtn_ac)} • Nút Sleep: {_BUTTON_ACTION_LABELS.get(sbtn_ac)}."
+        )
+    else:
+        try:
+            dc_slp = int(dc_sleep_min) if dc_sleep_min is not None else 15
+        except Exception:
+            dc_slp = 15
+        if dc_slp < 15:
+            dc_slp = 15
+        try:
+            ac_slp = int(ac_sleep_min) if ac_sleep_min is not None else 0
+        except Exception:
+            ac_slp = 0
+        if ac_slp < 0:
+            ac_slp = 0
+
+        pbtn_dc = _clamp_btn_action(power_btn_dc, 3, allow_display_off=True)
+        pbtn_ac = _clamp_btn_action(power_btn_ac, 3, allow_display_off=True)
+        sbtn_dc = _clamp_btn_action(sleep_btn_dc, 1, allow_display_off=True)
+        sbtn_ac = _clamp_btn_action(sleep_btn_ac, 1, allow_display_off=True)
+        l_dc = _clamp_btn_action(lid_dc, 1, allow_display_off=False)
+        l_ac = _clamp_btn_action(lid_ac, 0, allow_display_off=False)
+
+        cmds = [
+            ["powercfg.exe", "/change", "standby-timeout-dc", str(dc_slp)],
+            ["powercfg.exe", "/change", "standby-timeout-ac", str(ac_slp)],
+            ["powercfg.exe", "/change", "monitor-timeout-dc", str(dc_mon)],
+            ["powercfg.exe", "/change", "monitor-timeout-ac", str(ac_mon)],
+            ["powercfg.exe", "/change", "hibernate-timeout-ac", "0"],
+            ["powercfg.exe", "/setdcvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "PBUTTONACTION", str(pbtn_dc)],
+            ["powercfg.exe", "/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "PBUTTONACTION", str(pbtn_ac)],
+            ["powercfg.exe", "/setdcvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "SBUTTONACTION", str(sbtn_dc)],
+            ["powercfg.exe", "/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "SBUTTONACTION", str(sbtn_ac)],
+            ["powercfg.exe", "/setdcvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION", str(l_dc)],
+            ["powercfg.exe", "/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION", str(l_ac)],
+            ["powercfg.exe", "/setactive", "SCHEME_CURRENT"],
+        ]
+        ac_txt = "Tắt Sleep (Never)" if ac_slp == 0 else f"Sleep sau {ac_slp} phút"
+        summary_msg = (
+            f"Đã cấu hình Power Options cho Laptop: Pin Sleep {dc_slp}p / Cắm sạc {ac_txt} • "
+            f"Gập nắp (Pin: {_BUTTON_ACTION_LABELS.get(l_dc)} / Sạc: {_BUTTON_ACTION_LABELS.get(l_ac)}) • "
+            f"Nút Nguồn (Pin: {_BUTTON_ACTION_LABELS.get(pbtn_dc)} / Sạc: {_BUTTON_ACTION_LABELS.get(pbtn_ac)}) • "
+            f"Nút Sleep (Pin: {_BUTTON_ACTION_LABELS.get(sbtn_dc)} / Sạc: {_BUTTON_ACTION_LABELS.get(sbtn_ac)})."
+        )
+
+    errors = []
+    for c in cmds:
+        try:
+            r = subprocess.run(c, capture_output=True, text=True, timeout=6, creationflags=flags)
+            applied_cmds.append(" ".join(c))
+            if r.returncode != 0:
+                err_txt = (r.stderr or r.stdout or "").strip()
+                if err_txt:
+                    errors.append(err_txt)
+        except Exception as exc:
+            errors.append(str(exc))
+
+    if errors and not applied_cmds:
+        return False, f"Lỗi khi cấu hình Power Options: {'; '.join(errors)}"
+    return True, summary_msg
+
+
+def _restart_windows_shell_safely() -> None:
+    """
+    Khởi động lại đồng bộ cả 4 tiến trình Shell Windows 11 (explorer, StartMenuExperienceHost,
+    SearchHost, ShellExperienceHost) bằng Task Scheduler 1 lần để explorer.exe luôn chạy đúng phiên Desktop
+    (không bao giờ mất thanh Taskbar và không bị lệch cache Pin to Start của Windows Search).
+    """
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    for proc_name in ("StartMenuExperienceHost.exe", "SearchHost.exe", "ShellExperienceHost.exe", "explorer.exe"):
+        try:
+            subprocess.run(["taskkill.exe", "/F", "/IM", proc_name], capture_output=True, timeout=4, creationflags=flags)
+        except Exception:
+            pass
+    time.sleep(0.55)
+
+    started = False
+    task_name = "Win11ToolkitRestartShell"
+    try:
+        r1 = subprocess.run(
+            ["schtasks.exe", "/Create", "/TN", task_name, "/TR", r"C:\Windows\explorer.exe", "/SC", "ONCE", "/ST", "23:59", "/F"],
+            capture_output=True,
+            timeout=5,
+            creationflags=flags,
+        )
+        if r1.returncode == 0:
+            subprocess.run(["schtasks.exe", "/Run", "/TN", task_name], capture_output=True, timeout=5, creationflags=flags)
+            time.sleep(1.5)
+            subprocess.run(["schtasks.exe", "/Delete", "/TN", task_name, "/F"], capture_output=True, timeout=5, creationflags=flags)
+            started = True
+    except Exception:
+        started = False
+
+    if not started:
+        try:
+            os.startfile(r"C:\Windows\explorer.exe")
+            time.sleep(1.2)
+        except Exception:
+            pass
+
+
+def _restore_win11_start_pins_default() -> tuple:
+    """Khôi phục hoàn toàn Start Menu Windows 11 & xóa mọi Policy khóa ghim về mặc định ban đầu."""
+    pol_key = r"SOFTWARE\Microsoft\PolicyManager\current\device\Start"
+    pol_vals = (
+        "ConfigureStartPins",
+        "ConfigureStartPins_ProviderSet",
+        "ConfigureStartPins_WinningProvider",
+    )
+    for hive, sub, names in (
+        (winreg.HKEY_LOCAL_MACHINE, pol_key, pol_vals),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\PolicyManager\current\user\Start", pol_vals),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Windows\CloudContent", ("DisableWindowsConsumerFeatures",)),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Windows\Explorer", ("LockedStartLayout",)),
+        (winreg.HKEY_CURRENT_USER, r"Software\Policies\Microsoft\Windows\Explorer", ("LockedStartLayout",)),
+    ):
+        try:
+            with winreg.OpenKey(hive, sub, 0, winreg.KEY_SET_VALUE) as k:
+                for vn in names:
+                    try:
+                        winreg.DeleteValue(k, vn)
+                    except FileNotFoundError:
+                        pass
+        except OSError:
+            pass
+
+    try:
+        cdm_key = r"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager"
+        for val_name in (
+            "SilentInstalledAppsEnabled",
+            "SystemPaneSuggestionsEnabled",
+            "SubscribedContent-338388Enabled",
+            "SubscribedContent-338389Enabled",
+        ):
+            _set_hkcu_value(cdm_key, val_name, 1, winreg.REG_DWORD)
+    except Exception:
+        pass
+
+    start_local = os.path.expandvars(
+        r"%LOCALAPPDATA%\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\LocalState"
+    )
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        subprocess.run(["taskkill.exe", "/F", "/IM", "StartMenuExperienceHost.exe"], capture_output=True, timeout=5, creationflags=flags)
+        time.sleep(0.45)
+        for bin_name in ("start2.bin", "start.bin"):
+            bp = os.path.join(start_local, bin_name)
+            if os.path.isfile(bp):
+                try:
+                    os.remove(bp)
+                except OSError:
+                    pass
+        _broadcast_setting_change("Policy")
+        _restart_windows_shell_safely()
+    except Exception as exc:
+        return False, f"Lỗi khi khôi phục Start Menu: {exc}"
+
+    return True, "Đã khôi phục Start Menu Windows 11 về mặc định ban đầu và làm mới đồng bộ Explorer + SearchHost (Pin to Start hoạt động bình thường)!"
+
+
+def _clear_win11_start_pins_registry() -> tuple:
+    """
+    Xóa toàn bộ Pinned trên Start Menu Windows 11 qua Registry Policy tạm thời (ConfigureStartPins),
+    đợi Windows tự tạo start2.bin trống sạch, rồi TỰ ĐỘNG GỠ KHÓA Policy + khởi động lại
+    StartMenuExperienceHost & Explorer ngay trong finally để người dùng tự do Pin to Start bình thường.
+    """
+    notes = []
+    hklm_ok = False
+    pol_key = r"SOFTWARE\Microsoft\PolicyManager\current\device\Start"
+    pol_vals = (
+        "ConfigureStartPins",
+        "ConfigureStartPins_ProviderSet",
+        "ConfigureStartPins_WinningProvider",
+    )
+
+    def _cleanup_start_pins_policy():
+        for sub in (pol_key, r"SOFTWARE\Microsoft\PolicyManager\current\user\Start"):
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, sub, 0, winreg.KEY_SET_VALUE) as k:
+                    for vn in pol_vals:
+                        try:
+                            winreg.DeleteValue(k, vn)
+                        except FileNotFoundError:
+                            pass
+            except OSError:
+                pass
+
+    # Đảm bảo không có khóa LockedStartLayout cũ
+    for root_hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(root_hive, r"Software\Policies\Microsoft\Windows\Explorer", 0, winreg.KEY_SET_VALUE) as k:
+                try:
+                    winreg.DeleteValue(k, "LockedStartLayout")
+                except FileNotFoundError:
+                    pass
+        except OSError:
+            pass
+
+    start_local = os.path.expandvars(
+        r"%LOCALAPPDATA%\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\LocalState"
+    )
+    start2_path = os.path.join(start_local, "start2.bin")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+    # Sao lưu start2.bin trước khi dọn để có thể khôi phục nếu cần
+    try:
+        if os.path.isfile(start2_path):
+            backup_dir = os.path.join(ROOT_DIR, "config")
+            os.makedirs(backup_dir, exist_ok=True)
+            shutil.copy2(start2_path, os.path.join(backup_dir, "start2_backup_before_clear.bin"))
+    except Exception:
+        pass
+
+    try:
+        # Bước 1: Ghi tạm ConfigureStartPins = {"pinnedList":[]} để Windows tạo start2.bin trống
+        try:
+            _set_hklm_value(pol_key, "ConfigureStartPins", '{"pinnedList":[]}', winreg.REG_SZ)
+            _set_hklm_value(pol_key, "ConfigureStartPins_ProviderSet", 1, winreg.REG_DWORD)
+            _set_hklm_value(
+                pol_key,
+                "ConfigureStartPins_WinningProvider",
+                "B5292708-1619-419B-9923-E5D9F3925E71",
+                winreg.REG_SZ,
+            )
+            hklm_ok = True
+        except PermissionError:
+            notes.append("Cần chạy Tool bằng Administrator để áp dụng Policy tạm thời.")
+        except Exception as exc:
+            notes.append(f"Lưu ý HKLM Policy: {exc}")
+
+        if not hklm_ok:
+            return False, "Cần chạy Tool bằng quyền Administrator (Run as Administrator) để xóa Pinned Start Menu Windows 11. " + " ".join(notes)
+
+        # Bước 2: Tắt StartMenuExperienceHost và xóa start2.bin cũ
+        subprocess.run(
+            ["taskkill.exe", "/F", "/IM", "StartMenuExperienceHost.exe"],
+            capture_output=True,
+            timeout=5,
+            creationflags=flags,
+        )
+        time.sleep(0.4)
+        for bin_name in ("start2.bin", "start.bin"):
+            bp = os.path.join(start_local, bin_name)
+            if os.path.isfile(bp):
+                try:
+                    os.remove(bp)
+                except OSError:
+                    pass
+
+        # Bước 3: Chờ StartMenuExperienceHost tự sinh tệp start2.bin trống sạch
+        recreated = False
+        deadline = time.time() + 6.0
+        while time.time() < deadline:
+            if os.path.isfile(start2_path) and os.path.getsize(start2_path) > 0:
+                recreated = True
+                break
+            time.sleep(0.35)
+        time.sleep(0.5)
+        notes.append(
+            "Windows đã tạo lại Start Menu trống sạch."
+            if recreated
+            else "Đã dọn tệp cache Start Menu."
+        )
+    finally:
+        # Bước 4 (BẮT BUỘC): Gỡ ngay 3 khóa ConfigureStartPins & làm mới đồng bộ Shell (Explorer + SearchHost + StartMenu)
+        # bằng Task Scheduler để Explorer luôn bật lại đúng phiên Desktop và SearchHost không lệch cache Pin to Start!
+        _cleanup_start_pins_policy()
+        _broadcast_setting_change("Policy")
+        _restart_windows_shell_safely()
+
+    return True, "Đã xóa sạch Pinned trên Start Menu Windows 11, tự động gỡ khóa Policy và đồng bộ lại Explorer + Windows Search! Bạn có thể chuột phải -> Pin to Start thủ công bình thường. " + " ".join(notes)
 
 
 def _clean_user_temp_safely() -> int:
@@ -1117,6 +1641,49 @@ def execute_clean_ktv_action(action: str, params: dict) -> dict:
         sync_res = ts.sync_all()
         disp = (sync_res.get("info") or {}).get("formatted_display", "")
         return {"status": "ok", "message": f"Đã đồng bộ giờ chuẩn UTC+07:00! Thời gian hiện tại: {disp}"}
+
+    if action == "set-timezone-vn":
+        ok, msg = ts.set_timezone_utc7()
+        return {"status": "ok" if ok else "error", "message": msg, "time_info": ts.get_time_info()}
+
+    if action == "sync-ntp-server":
+        provider = (params.get("provider", ["both"])[0] or "both").lower()
+        if provider == "google":
+            peers = "time.google.com,0x9"
+            lbl = "Google (time.google.com)"
+        elif provider == "windows":
+            peers = "time.windows.com,0x9"
+            lbl = "Windows (time.windows.com)"
+        else:
+            peers = "time.google.com,0x9 time.windows.com,0x9"
+            lbl = "Google & Windows (time.google.com + time.windows.com)"
+        ok, logs = ts.sync_ntp_w32tm(peer_list=peers)
+        return {
+            "status": "ok" if ok else "warning",
+            "message": f"Đã cấu hình & đồng bộ giờ với máy chủ {lbl}! " + (" | ".join(logs[-2:]) if logs else ""),
+            "logs": logs,
+            "time_info": ts.get_time_info(),
+        }
+
+    if action == "set-datetime-format":
+        ok, msg = _apply_datetime_format_12h_dmy()
+        return {"status": "ok" if ok else "error", "message": msg}
+
+    if action == "smart-power-options":
+        mode = (params.get("mode", ["auto"])[0] or "auto").lower()
+        if mode == "manual":
+            os.startfile("powercfg.cpl")
+            return {"status": "ok", "message": "Đã mở bảng điều khiển Power Options (powercfg.cpl) để bạn tự cấu hình!"}
+        ok, msg = _apply_smart_power_profile()
+        return {"status": "ok" if ok else "error", "message": msg}
+
+    if action == "clear-win11-start-pins":
+        mode = (params.get("mode", ["clear"])[0] or "clear").lower()
+        if mode == "restore":
+            ok, msg = _restore_win11_start_pins_default()
+        else:
+            ok, msg = _clear_win11_start_pins_registry()
+        return {"status": "ok" if ok else "error", "message": msg}
 
     if action == "enable-ultimate-power":
         msg = _enable_ultimate_power_plan()
@@ -1252,84 +1819,44 @@ def execute_clean_ktv_action(action: str, params: dict) -> dict:
 
 DEFAULT_KTV_TASKS = [
     {
-        "id": "enable-ultimate-power",
-        "icon": "🚀",
-        "title": "Gói Nguồn Ultimate Performance",
-        "desc": "Mở khóa và kích hoạt gói nguồn tối đa, loại bỏ độ trễ tiết kiệm điện của CPU.",
-        "cmd_type": "powershell",
-        "command": "powercfg.exe -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61; powercfg.exe /setactive e9a42b02-d5df-448d-aa00-03f14749eb61",
-    },
-    {
-        "id": "clean-temp",
-        "icon": "🧹",
-        "title": "Dọn Rác Thư Mục %TEMP%",
-        "desc": "Dọn dẹp an toàn các tệp tạm không còn sử dụng trong thư mục %TEMP% người dùng.",
-        "cmd_type": "powershell",
-        "command": "Remove-Item -Path \"$env:TEMP\\*\" -Recurse -Force -ErrorAction SilentlyContinue; Write-Host \"Đã dọn sạch tệp rác trong %TEMP%!\"",
-    },
-    {
-        "id": "set-paging-4g",
-        "icon": "🧠",
-        "title": "Cấu Hình RAM Ảo (Virtual Memory)",
-        "desc": "Mở hộp thoại Performance Options chính thống để thiết lập Paging File an toàn.",
-        "cmd_type": "shell",
-        "command": "SystemPropertiesPerformance.exe",
-    },
-    {
-        "id": "toggle-defender",
-        "icon": "🛡️",
-        "title": "Bảo Mật Windows Security",
-        "desc": "Mở nhanh bảng điều khiển Windows Defender để kiểm tra bảo vệ thời gian thực.",
-        "cmd_type": "shell",
-        "command": "windowsdefender:",
-    },
-    {
-        "id": "disable-telemetry",
-        "icon": "🛑",
-        "title": "Chẩn Đoán & Quyền Riêng Tư",
-        "desc": "Mở cài đặt Diagnostics & Feedback của Windows để tùy chỉnh thu thập dữ liệu.",
-        "cmd_type": "shell",
-        "command": "ms-settings:privacy-feedback",
-    },
-    {
-        "id": "clean-event-logs",
-        "icon": "📝",
-        "title": "Nhật Ký Sự Kiện (Event Viewer)",
-        "desc": "Mở trình quản lý Event Viewer (eventvwr.msc) để tra cứu lỗi phần cứng & hệ thống.",
-        "cmd_type": "shell",
-        "command": "eventvwr.msc",
-    },
-    {
-        "id": "flush-dns-network",
-        "icon": "🌐",
-        "title": "Xóa Cache DNS & Làm Mới Mạng",
-        "desc": "Khắc phục lỗi mạng không vào được trang web bằng lệnh ipconfig /flushdns.",
+        "id": "set-timezone-vn",
+        "icon": "🕒",
+        "title": "1. Cập Nhật Múi Giờ +7 Việt Nam",
+        "desc": "Thiết lập múi giờ chuẩn (UTC+07:00) Bangkok, Hanoi, Jakarta (SE Asia Standard Time) cho hệ thống Windows.",
         "cmd_type": "cmd",
-        "command": "ipconfig /flushdns",
+        "command": 'tzutil /s "SE Asia Standard Time"',
     },
     {
-        "id": "set-best-performance",
-        "icon": "🪟",
-        "title": "Giao Diện Best Performance",
-        "desc": "Tắt toàn bộ hiệu ứng hoạt ảnh mờ cửa sổ để máy phản hồi nhanh như chớp.",
+        "id": "sync-ntp-server",
+        "icon": "🌐",
+        "title": "2. Đồng Bộ Giờ Server Google / Windows",
+        "desc": "Chọn máy chủ thời gian Google (time.google.com) hoặc Windows (time.windows.com), bật dịch vụ W32Time và ép đồng bộ ngay.",
         "cmd_type": "powershell",
-        "command": "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name UserPreferencesMask -Value ([byte[]](0x90,0x12,0x03,0x80,0x10,0x00,0x00,0x00)); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects' -Name VisualFXSetting -Value 2; RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters",
+        "command": 'sc.exe config w32time start= auto; net start w32time; w32tm /config /manualpeerlist:"time.google.com,0x9 time.windows.com,0x9" /syncfromflags:manual /reliable:YES /update; w32tm /resync /force',
     },
     {
-        "id": "install-winget",
-        "icon": "📦",
-        "title": "Kích Hoạt Microsoft Winget",
-        "desc": "Tự động cài đặt Microsoft App Installer cho Windows Sandbox, Win 10 LTSC hoặc bản Ghost rút gọn.",
+        "id": "set-datetime-format",
+        "icon": "📅",
+        "title": "3. Định Dạng Giờ (h:mm AM/PM) & Ngày (dd/MM/yyyy)",
+        "desc": "Chỉnh mặc định hiển thị thanh Taskbar & Windows thành định dạng 12 giờ (h:mm AM/PM) và ngày dd/MM/yyyy.",
         "cmd_type": "powershell",
-        "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\install-winget.ps1",
+        "command": "Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sShortDate -Value 'dd/MM/yyyy'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sLongDate -Value 'dddd, dd/MM/yyyy'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sShortTime -Value 'h:mm tt'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name sTimeFormat -Value 'h:mm:ss tt'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name s1159 -Value 'AM'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name s2359 -Value 'PM'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name iTime -Value '0'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\International' -Name iTLZero -Value '0'",
     },
     {
-        "id": "scan-old",
-        "icon": "📋",
-        "title": "Xuất Thông Tin Phần Mềm Đã Cài",
-        "desc": "Quét toàn bộ phần mềm hiện đang cài trong máy ra file TXT & CSV (tại scans/) và mở xem ngay.",
+        "id": "smart-power-options",
+        "icon": "⚡",
+        "title": "4. Cấu Hình Power Options & Sleep Thông Minh",
+        "desc": "Hỏi chọn tự động bật cấu hình chuẩn (Desktop Wi-Fi: tắt Sleep; Desktop LAN: Sleep 1–3h; Laptop: Pin Sleep ≥15p, Sạc tắt Sleep) hoặc mở Power Options để tự setup.",
         "cmd_type": "powershell",
-        "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\export-installed-software.ps1",
+        "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\smart-power-options.ps1 -Mode auto",
+    },
+    {
+        "id": "clear-win11-start-pins",
+        "icon": "📌",
+        "title": "5. Xóa Pinned Start Menu Win 11 (Registry)",
+        "desc": "Dùng Registry Policy (ConfigureStartPins) xóa sạch ứng dụng ghim mặc định trên nút Start Windows 11, giữ mở khóa để user tự ghim thủ công.",
+        "cmd_type": "powershell",
+        "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\clear-win11-start-pins.ps1",
     },
 ]
 
@@ -1700,6 +2227,9 @@ class ToolkitRequestHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/ktv/tasks":
                 return self._send_json({"status": "ok", "tasks": get_ktv_tasks()})
+
+            if path == "/api/ktv/power_context":
+                return self._send_json({"status": "ok", "context": _detect_power_context()})
 
             # 6. Quản lý Icon (Offline + Tải có kiểm chứng SSL chuẩn)
             if path == "/api/get_icons_map":
@@ -2665,6 +3195,66 @@ class ToolkitRequestHandler(SimpleHTTPRequestHandler):
                 tasks_data = post_data.get("tasks") if isinstance(post_data, dict) and "tasks" in post_data else post_data
                 ok, msg = save_ktv_tasks(tasks_data)
                 return self._send_json({"status": "ok" if ok else "error", "message": msg, "tasks": get_ktv_tasks()}, 200 if ok else 400)
+
+            if path == "/api/ktv/sync_ntp":
+                from scripts import time_sync as ts
+                provider = str(post_data.get("provider") or "both").strip().lower()
+                if provider == "google":
+                    peers = "time.google.com,0x9"
+                    lbl = "Google (time.google.com)"
+                elif provider == "windows":
+                    peers = "time.windows.com,0x9"
+                    lbl = "Windows (time.windows.com)"
+                else:
+                    peers = "time.google.com,0x9 time.windows.com,0x9"
+                    lbl = "Google & Windows (time.google.com + time.windows.com)"
+                try:
+                    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    subprocess.run(["sc.exe", "config", "w32time", "start=", "auto"], capture_output=True, timeout=5, creationflags=flags)
+                except Exception:
+                    pass
+                ok, logs = ts.sync_ntp_w32tm(peer_list=peers)
+                return self._send_json({
+                    "status": "ok" if ok else "warning",
+                    "synced": ok,
+                    "provider": provider,
+                    "message": f"Đã cấu hình máy chủ {lbl}" + (" và đồng bộ giờ chuẩn thành công!" if ok else " (lưu ý: cần quyền Administrator & Internet để w32tm resync)."),
+                    "logs": logs,
+                    "time_info": ts.get_time_info(),
+                })
+
+            if path == "/api/ktv/apply_power_profile":
+                mode = str(post_data.get("mode") or "auto").strip().lower()
+                if mode == "manual":
+                    target = str(post_data.get("target") or "powercfg.cpl").strip()
+                    if target == "control_buttons":
+                        subprocess.Popen(["control.exe", "/name", "Microsoft.PowerOptions", "/page", "pageGlobalSettings"])
+                        return self._send_json({
+                            "status": "ok",
+                            "message": "Đã mở trang cài đặt Nút Nguồn & Gập Nắp Laptop (Choose what the power buttons do)!",
+                        })
+                    if target not in ("powercfg.cpl", "ms-settings:powersleep"):
+                        target = "powercfg.cpl"
+                    os.startfile(target)
+                    return self._send_json({
+                        "status": "ok",
+                        "message": f"Đã mở {target} để người dùng tự tùy chỉnh Power Options!",
+                    })
+                ok, msg = _apply_smart_power_profile(
+                    device_type=str(post_data.get("device_type") or "auto").strip().lower(),
+                    net_type=str(post_data.get("net_type") or "auto").strip().lower(),
+                    ac_sleep_min=post_data.get("ac_sleep_min"),
+                    dc_sleep_min=post_data.get("dc_sleep_min"),
+                    ac_monitor_min=post_data.get("ac_monitor_min", 15),
+                    dc_monitor_min=post_data.get("dc_monitor_min", 10),
+                    power_btn_ac=post_data.get("power_btn_ac"),
+                    power_btn_dc=post_data.get("power_btn_dc"),
+                    sleep_btn_ac=post_data.get("sleep_btn_ac"),
+                    sleep_btn_dc=post_data.get("sleep_btn_dc"),
+                    lid_ac=post_data.get("lid_ac"),
+                    lid_dc=post_data.get("lid_dc"),
+                )
+                return self._send_json({"status": "ok" if ok else "error", "message": msg}, 200 if ok else 400)
 
             if path == "/api/ktv/run_command":
                 cmd_str = str(post_data.get("command", "") or "")
