@@ -1345,6 +1345,245 @@ def _apply_smart_power_profile(
     return True, summary_msg
 
 
+def _get_disk_partition_status() -> dict:
+    """
+    Nhận diện toàn bộ phân vùng ổ cứng cố định (Fixed Drives) bằng Win32 API (<5ms, không phụ thuộc WMI),
+    kèm kiểm tra dung lượng thu gọn tối đa của ổ C qua PowerShell Get-PartitionSupportedSize (nếu có quyền).
+    Quy tắc chuẩn KTV:
+      - Nếu máy đã có ổ cứng / phân vùng cố định khác ngoài C: -> already_has_other_drive (bỏ qua)
+      - Nếu ổ C <= 180 GB (ví dụ ổ 120GB / 128GB) -> c_too_small (thông báo & bỏ qua)
+      - Nếu chỉ có duy nhất ổ C (> 180 GB) -> can_split (đề xuất chia thêm ổ D an toàn) hoặc not_enough_free_space
+    """
+    import string as _string
+
+    is_admin = False
+    try:
+        is_admin = bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        is_admin = False
+
+    k32 = ctypes.windll.kernel32
+    mask = k32.GetLogicalDrives()
+    used_letters = set()
+    fixed_drives = []
+    for i, ch in enumerate(_string.ascii_uppercase):
+        if mask & (1 << i):
+            used_letters.add(ch)
+            root_p = f"{ch}:\\"
+            dtype = k32.GetDriveTypeW(root_p)
+            if dtype == 3:  # DRIVE_FIXED
+                avail_b = ctypes.c_ulonglong(0)
+                total_b = ctypes.c_ulonglong(0)
+                free_b = ctypes.c_ulonglong(0)
+                k32.GetDiskFreeSpaceExW(
+                    ctypes.c_wchar_p(root_p),
+                    ctypes.byref(avail_b),
+                    ctypes.byref(total_b),
+                    ctypes.byref(free_b),
+                )
+                lbl_buf = ctypes.create_unicode_buffer(256)
+                fs_buf = ctypes.create_unicode_buffer(64)
+                k32.GetVolumeInformationW(
+                    ctypes.c_wchar_p(root_p), lbl_buf, 256, None, None, None, fs_buf, 64
+                )
+                tot_gb = round(total_b.value / 1073741824.0, 2)
+                fr_gb = round(free_b.value / 1073741824.0, 2)
+                us_gb = round(max(0.0, tot_gb - fr_gb), 2)
+                fixed_drives.append({
+                    "letter": ch,
+                    "label": lbl_buf.value or ("Windows (OS)" if ch == "C" else "Local Disk"),
+                    "fs": fs_buf.value or "NTFS",
+                    "total_gb": tot_gb,
+                    "used_gb": us_gb,
+                    "free_gb": fr_gb,
+                    "used_pct": round((us_gb / tot_gb) * 100.0, 1) if tot_gb > 0 else 0.0,
+                })
+
+    c_drive = next((d for d in fixed_drives if d["letter"] == "C"), None)
+    other_drives = [d for d in fixed_drives if d["letter"] != "C"]
+
+    # Thử đọc dung lượng thu gọn tối đa thực tế từ Windows Storage (Get-PartitionSupportedSize)
+    exact_max_shrink_gb = None
+    c_min_gb = None
+    disk_number = 0
+    physical_disk_count = 1
+    try:
+        ps_probe = (
+            "$p = Get-Partition -DriveLetter C -ErrorAction Stop; "
+            "$sup = Get-PartitionSupportedSize -DriveLetter C -ErrorAction Stop; "
+            "$disks = @(Get-Disk -ErrorAction SilentlyContinue); "
+            "[PSCustomObject]@{"
+            "DiskNumber=[int]$p.DiskNumber;"
+            "MinGB=[math]::Round($sup.SizeMin/1GB,2);"
+            "MaxShrinkGB=[math]::Floor(($p.Size - $sup.SizeMin)/1GB);"
+            "DiskCount=$disks.Count"
+            "} | ConvertTo-Json -Compress"
+        )
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        pr = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_probe],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=6,
+            creationflags=flags,
+        )
+        if pr.returncode == 0 and pr.stdout.strip():
+            pdata = json.loads(pr.stdout.strip())
+            disk_number = int(pdata.get("DiskNumber", 0))
+            c_min_gb = float(pdata.get("MinGB", 0))
+            exact_max_shrink_gb = max(0, int(pdata.get("MaxShrinkGB", 0)))
+            if pdata.get("DiskCount"):
+                physical_disk_count = int(pdata.get("DiskCount"))
+    except Exception:
+        pass
+
+    c_total_gb = c_drive["total_gb"] if c_drive else 0.0
+    c_used_gb = c_drive["used_gb"] if c_drive else 0.0
+    c_free_gb = c_drive["free_gb"] if c_drive else 0.0
+
+    # Chọn ký tự ổ đĩa mặc định ưu tiên D:, nếu D: bận (VD ổ CD/USB) thì lấy ký tự trống tiếp theo
+    suggested_letter = "D"
+    for cand in _string.ascii_uppercase[3:]:
+        if cand not in used_letters:
+            suggested_letter = cand
+            break
+
+    # Tính ngưỡng an toàn cho ổ C (luôn giữ >= 100 GB tổng và >= đã dùng + 25 GB trống)
+    min_safe_c_gb = max(100, int(c_used_gb + 25.99))
+    est_max_shrink_gb = exact_max_shrink_gb if exact_max_shrink_gb is not None else max(0, int(c_free_gb - 15))
+    safe_max_d_gb = max(0, min(est_max_shrink_gb, int(c_total_gb - min_safe_c_gb)))
+
+    # Đề xuất dung lượng ổ D thông minh theo dung lượng tổng của ổ C
+    if c_total_gb >= 700:
+        ideal_c_gb = 200
+    elif c_total_gb >= 380:
+        ideal_c_gb = 150
+    else:
+        ideal_c_gb = 120
+    ideal_d_gb = max(20, int(c_total_gb - max(ideal_c_gb, min_safe_c_gb)))
+    recommended_d_gb = min(safe_max_d_gb, ideal_d_gb) if safe_max_d_gb >= 20 else 0
+
+    if not c_drive:
+        eligibility = "no_c_drive"
+        title = "Không tìm thấy phân vùng hệ thống C:"
+        reason = "Hệ thống không đọc được phân vùng C:. Vui lòng mở Disk Management (diskmgmt.msc) để kiểm tra."
+    elif len(other_drives) > 0:
+        eligibility = "already_has_other_drive"
+        other_str = ", ".join(f"{d['letter']}: ({d['total_gb']} GB)" for d in other_drives)
+        title = f"Máy đã có ổ đĩa khác ({other_str}) — Bỏ qua chia ổ"
+        reason = f"Phát hiện máy hiện đã có phân vùng/ổ cứng cố định khác ngoài ổ C: ({other_str}). Không cần chia thêm ổ D mới — Tự động bỏ qua an toàn."
+    elif c_total_gb <= 180.0:
+        eligibility = "c_too_small"
+        title = f"Ổ C chỉ có {c_total_gb} GB (≤ 180 GB) — Thông báo & Bỏ qua"
+        reason = (
+            f"Ổ C hiện tại chỉ có tổng dung lượng {c_total_gb} GB (tương đương ổ 120GB/128GB, không vượt mốc > 180 GB). "
+            "Windows 11 + phần mềm cần giữ trọn dung lượng ổ C để hoạt động ổn định, không bị đầy ổ đỏ. Hệ thống thông báo để bạn nắm thông tin và tự động bỏ qua bước chia ổ D."
+        )
+    elif safe_max_d_gb < 20:
+        eligibility = "not_enough_free_space"
+        title = f"Ổ C ({c_total_gb} GB) hiện không đủ khoảng trống thu gọn an toàn"
+        reason = (
+            f"Ổ C có tổng dung lượng {c_total_gb} GB (> 180 GB) và chưa có ổ nào khác, nhưng hiện đã dùng {c_used_gb} GB "
+            f"(trống {c_free_gb} GB, dung lượng có thể thu gọn an toàn tối đa: {safe_max_d_gb} GB < 20 GB). "
+            "Nguyên nhân thường do dữ liệu trên ổ C đã chiếm nhiều chỗ hoặc có tệp hệ thống không di chuyển được (Pagefile/Hiberfil). Hãy dọn bớt dữ liệu hoặc mở Disk Management."
+        )
+    else:
+        eligibility = "can_split"
+        title = f"Đủ điều kiện chia thêm ổ {suggested_letter}: mới (Ổ C hiện {c_total_gb} GB)"
+        reason = (
+            f"Phát hiện máy chỉ có duy nhất 1 phân vùng ổ C ({c_total_gb} GB > 180 GB) và chưa có ổ cứng/phân vùng nào khác. "
+            f"Có thể thu gọn an toàn ổ C (không mất dữ liệu) để tạo thêm ổ {suggested_letter}: mới từ 20 GB đến {safe_max_d_gb} GB (đề xuất: {recommended_d_gb} GB)."
+        )
+
+    return {
+        "eligibility": eligibility,
+        "can_split": eligibility == "can_split",
+        "title": title,
+        "reason": reason,
+        "is_admin": is_admin,
+        "disk_number": disk_number,
+        "physical_disk_count": physical_disk_count,
+        "fixed_drives": fixed_drives,
+        "other_drives": other_drives,
+        "c_drive": c_drive,
+        "c_total_gb": c_total_gb,
+        "c_used_gb": c_used_gb,
+        "c_free_gb": c_free_gb,
+        "c_min_gb": c_min_gb,
+        "exact_max_shrink_gb": exact_max_shrink_gb,
+        "min_safe_c_gb": min_safe_c_gb,
+        "safe_max_d_gb": safe_max_d_gb,
+        "recommended_d_gb": recommended_d_gb,
+        "suggested_letter": suggested_letter,
+        "used_letters": sorted(used_letters),
+    }
+
+
+def _execute_split_drive_d(size_gb: int, label: str = "DATA", drive_letter: str = "D") -> tuple:
+    """Thực thi thu gọn ổ C & tạo phân vùng ổ D mới an toàn qua scripts/smart-disk-partition.ps1."""
+    st = _get_disk_partition_status()
+    if not st.get("is_admin"):
+        return False, "Cần chạy Tool bằng quyền Administrator (Run as Administrator qua CHAY_TOOLKIT.bat) để chia phân vùng ổ cứng!", 403
+    if not st.get("can_split"):
+        return False, st.get("reason") or "Ổ cứng hiện tại không đủ điều kiện chia thêm ổ D.", 400
+
+    try:
+        req_gb = int(size_gb)
+    except Exception:
+        return False, "Dung lượng ổ mới (GB) không hợp lệ!", 400
+
+    max_d = int(st.get("safe_max_d_gb") or 0)
+    if req_gb < 20 or req_gb > max_d:
+        return False, f"Dung lượng ổ mới ({req_gb} GB) phải nằm trong khoảng an toàn từ 20 GB đến {max_d} GB.", 400
+
+    letter = re.sub(r"[^A-Za-z]", "", str(drive_letter or "D")).upper()[:1]
+    if not letter or letter < "D" or letter > "Z":
+        return False, "Ký tự ổ đĩa mới phải nằm trong khoảng D đến Z!", 400
+    if letter in (st.get("used_letters") or []):
+        return False, f"Ký tự ổ đĩa {letter}: hiện đang được sử dụng (ổ cứng/USB/CD-ROM hoặc ổ mạng). Hãy chọn ký tự khác!", 400
+
+    clean_label = re.sub(r"[^A-Za-z0-9 _\-]", "", str(label or "DATA")).strip()[:32] or "DATA"
+    ps1_path = os.path.join(ROOT_DIR, "scripts", "smart-disk-partition.ps1")
+    if not os.path.isfile(ps1_path):
+        return False, "Không tìm thấy script scripts/smart-disk-partition.ps1!", 500
+
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        proc = subprocess.run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                ps1_path,
+                "-SizeGB",
+                str(req_gb),
+                "-DriveLetter",
+                letter,
+                "-Label",
+                clean_label,
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=90,
+            creationflags=flags,
+        )
+        out_txt = (proc.stdout or "").strip()
+        err_txt = (proc.stderr or "").strip()
+        if proc.returncode == 0:
+            return True, out_txt or f"Đã thu gọn ổ C và tạo thành công ổ {letter}: ({req_gb} GB — {clean_label})!", 200
+        return False, err_txt or out_txt or f"Chia ổ thất bại (mã lỗi {proc.returncode}).", 400
+    except subprocess.TimeoutExpired:
+        return False, "Quá thời gian chờ chia phân vùng (90s). Vui lòng kiểm tra trong Disk Management (diskmgmt.msc).", 500
+    except Exception as exc:
+        return False, f"Lỗi khi thực thi chia phân vùng: {exc}", 500
+
+
 def _restart_windows_shell_safely() -> None:
     """
     Khởi động lại đồng bộ cả 4 tiến trình Shell Windows 11 (explorer, StartMenuExperienceHost,
@@ -1685,6 +1924,14 @@ def execute_clean_ktv_action(action: str, params: dict) -> dict:
             ok, msg = _clear_win11_start_pins_registry()
         return {"status": "ok" if ok else "error", "message": msg}
 
+    if action == "smart-disk-partition":
+        mode = (params.get("mode", ["check"])[0] or "check").lower()
+        if mode == "manual":
+            os.startfile("diskmgmt.msc")
+            return {"status": "ok", "message": "Đã mở Disk Management (diskmgmt.msc) để bạn quản lý phân vùng ổ cứng!"}
+        st = _get_disk_partition_status()
+        return {"status": "ok", "message": st.get("reason") or st.get("title"), "disk_status": st}
+
     if action == "enable-ultimate-power":
         msg = _enable_ultimate_power_plan()
         return {"status": "ok", "message": msg}
@@ -1857,6 +2104,14 @@ DEFAULT_KTV_TASKS = [
         "desc": "Dùng Registry Policy (ConfigureStartPins) xóa sạch ứng dụng ghim mặc định trên nút Start Windows 11, giữ mở khóa để user tự ghim thủ công.",
         "cmd_type": "powershell",
         "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\clear-win11-start-pins.ps1",
+    },
+    {
+        "id": "smart-disk-partition",
+        "icon": "💽",
+        "title": "6. Nhận Diện Ổ Cứng & Chia Thêm Ổ D",
+        "desc": "Tự động kiểm tra ổ cứng: nếu chỉ có duy nhất ổ C (>180GB) sẽ cho thiết lập chia thêm ổ D mới; nếu ổ C ≤180GB (vd 120GB) hoặc đã có ổ khác sẽ thông báo & bỏ qua.",
+        "cmd_type": "powershell",
+        "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\smart-disk-partition.ps1 -CheckOnly",
     },
 ]
 
@@ -2230,6 +2485,9 @@ class ToolkitRequestHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/ktv/power_context":
                 return self._send_json({"status": "ok", "context": _detect_power_context()})
+
+            if path == "/api/ktv/disk_partition_status":
+                return self._send_json({"status": "ok", "disk_status": _get_disk_partition_status()})
 
             # 6. Quản lý Icon (Offline + Tải có kiểm chứng SSL chuẩn)
             if path == "/api/get_icons_map":
@@ -3255,6 +3513,24 @@ class ToolkitRequestHandler(SimpleHTTPRequestHandler):
                     lid_dc=post_data.get("lid_dc"),
                 )
                 return self._send_json({"status": "ok" if ok else "error", "message": msg}, 200 if ok else 400)
+
+            if path == "/api/ktv/split_drive_d":
+                mode = str(post_data.get("mode") or "split").strip().lower()
+                if mode == "manual":
+                    os.startfile("diskmgmt.msc")
+                    return self._send_json({
+                        "status": "ok",
+                        "message": "Đã mở Disk Management (diskmgmt.msc) để bạn tự kiểm tra & chia ổ cứng!",
+                    })
+                ok, msg, code = _execute_split_drive_d(
+                    size_gb=post_data.get("size_gb", 0),
+                    label=post_data.get("label", "DATA"),
+                    drive_letter=post_data.get("drive_letter", "D"),
+                )
+                return self._send_json(
+                    {"status": "ok" if ok else "error", "message": msg, "disk_status": _get_disk_partition_status()},
+                    code,
+                )
 
             if path == "/api/ktv/run_command":
                 cmd_str = str(post_data.get("command", "") or "")

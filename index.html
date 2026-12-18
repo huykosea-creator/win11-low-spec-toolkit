@@ -8,7 +8,7 @@
   <meta property="og:title" content="Trung Tâm Bảo Trì, Sửa Chữa &amp; Nâng Cấp Máy Tính" />
   <meta property="og:description" content="Bộ công cụ kỹ thuật viên chuyên sâu: Cài đặt phần mềm, kiểm tra phần cứng, dọn dẹp tối ưu và nâng cấp máy tính toàn diện." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="/assets/css/fluent.css?v=20261211a">
+  <link rel="stylesheet" href="/assets/css/fluent.css?v=20261217a">
 </head>
 <body>
 
@@ -10001,6 +10001,99 @@
     </div>
   </div>
 
+  <!-- Modal Nhận Diện Ổ Cứng & Chia Thêm Ổ D Thông Minh -->
+  <div id="modalKtvDiskPartition" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeKtvDiskPartitionModal()">
+    <div class="modal-card" style="max-width:650px; width:95%; max-height:92vh; display:flex; flex-direction:column; padding:0; border-radius:14px; overflow:hidden;" onclick="event.stopPropagation()">
+      <div style="background:linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%); color:#ffffff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">💽</span>
+          <div>
+            <div style="font-size:15px; font-weight:800;">Nhận Diện Ổ Cứng &amp; Thiết Lập Chia Thêm Ổ D Mới</div>
+            <div style="font-size:11.5px; opacity:0.9;">Tự động kiểm tra: chỉ chia ổ D khi duy nhất có ổ C (&gt;180GB); ổ 120GB hoặc đã có ổ khác sẽ thông báo &amp; bỏ qua</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeKtvDiskPartitionModal()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:14px;">✕</button>
+      </div>
+
+      <div style="padding:15px 18px; display:flex; flex-direction:column; gap:12px; overflow-y:auto;">
+        <!-- Danh sách phân vùng ổ cứng cố định hiện có -->
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:12.5px; font-weight:800; color:#0f172a;">📊 Danh Sách Phân Vùng Ổ Cứng Hiện Có Trên Máy:</span>
+            <button type="button" class="btn btn-outline" onclick="loadKtvDiskPartitionStatus()" style="font-size:11px; padding:3px 9px; font-weight:700;">🔄 Quét Lại</button>
+          </div>
+          <div id="ktvDiskCurrentList" style="display:flex; flex-direction:column; gap:7px;">
+            <div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:12px; color:#64748b;">⏳ Đang quét thông tin phân vùng ổ cứng...</div>
+          </div>
+        </div>
+
+        <!-- Hộp đánh giá tự động (Đủ điều kiện / Bỏ qua do ổ 120GB / Bỏ qua do đã có ổ khác) -->
+        <div id="ktvDiskVerdictBox" style="padding:11px 13px; border-radius:10px; border:1px solid #cbd5e1; background:#f8fafc; font-size:12.5px; line-height:1.5;">
+          ⏳ Đang phân tích điều kiện chia ổ...
+        </div>
+
+        <!-- Khung thiết lập chia thêm ổ D (Chỉ hiện khi ổ C > 180GB và chưa có ổ cứng nào khác) -->
+        <div id="ktvDiskSplitConfigBox" style="display:none; border:1.5px solid #86efac; background:#f0fdf4; border-radius:11px; padding:13px 14px; flex-direction:column; gap:10px;">
+          <div style="font-size:13.5px; font-weight:800; color:#15803d;">⚡ Thiết Lập Chia Thêm Phân Vùng Dữ Liệu Mới (Không Mất Dữ Liệu Ổ C)</div>
+
+          <div id="ktvDiskAdminWarn" style="display:none; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:8px 10px; font-size:12px; color:#9a3412;">
+            ⚠️ Tool hiện chưa chạy dưới quyền <strong>Administrator</strong>. Hãy mở lại bằng <code>CHAY_TOOLKIT.bat</code> (Run as Administrator) để Windows cho phép thu gọn ổ C &amp; tạo ổ D.
+          </div>
+
+          <!-- Thanh mô phỏng tỷ lệ Ổ C / Ổ D sau khi chia -->
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; margin-bottom:4px;">
+              <span id="ktvDiskPreviewCLabel" style="color:#1d4ed8;">Ổ C (Windows): -- GB</span>
+              <span id="ktvDiskPreviewDLabel" style="color:#059669;">Ổ D Mới (DATA): -- GB</span>
+            </div>
+            <div style="height:14px; border-radius:999px; overflow:hidden; display:flex; background:#e2e8f0; border:1px solid #cbd5e1;">
+              <div id="ktvDiskPreviewCBar" style="height:100%; width:60%; background:linear-gradient(90deg, #2563eb, #3b82f6); transition:width 0.2s;"></div>
+              <div id="ktvDiskPreviewDBar" style="height:100%; width:40%; background:linear-gradient(90deg, #10b981, #059669); transition:width 0.2s;"></div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1.5fr 1fr 0.7fr; gap:10px; align-items:end;">
+            <div>
+              <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">
+                Dung lượng ổ mới (GB) <span id="ktvDiskMaxRangeHint" style="color:#0369a1; font-weight:600;">(20 – -- GB)</span>:
+              </label>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input type="range" id="ktvDiskSizeSlider" min="20" max="100" value="50" oninput="syncKtvDiskSizeInput('slider')" style="flex:1;">
+                <input type="number" id="ktvDiskSizeInput" min="20" max="100" value="50" oninput="syncKtvDiskSizeInput('number')" onchange="syncKtvDiskSizeInput('commit')" style="width:74px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; font-weight:800; text-align:center;">
+              </div>
+            </div>
+            <div>
+              <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">Tên nhãn ổ mới:</label>
+              <input type="text" id="ktvDiskNewLabel" value="DATA" maxlength="32" oninput="updateKtvDiskPreview()" style="width:100%; padding:6px 9px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; font-weight:700;">
+            </div>
+            <div>
+              <label style="display:block; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px;">Ký tự ổ:</label>
+              <input type="text" id="ktvDiskNewLetter" value="D" maxlength="1" style="width:100%; padding:6px 9px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; font-weight:800; text-align:center; text-transform:uppercase;" oninput="updateKtvDiskPreview()">
+            </div>
+          </div>
+
+          <label style="display:flex; align-items:flex-start; gap:8px; background:#ffffff; border:1px solid #bbf7d0; border-radius:8px; padding:8px 10px; font-size:12px; color:#1e293b; cursor:pointer;">
+            <input type="checkbox" id="chkConfirmSplitDriveD" onchange="updateKtvDiskConfirmBtn()" style="margin-top:2px;">
+            <span>Tôi đã kiểm tra kỹ dung lượng và xác nhận thực hiện thu gọn ổ C để tạo phân vùng mới (định dạng NTFS).</span>
+          </label>
+
+          <button type="button" class="btn btn-run" id="btnExecuteSplitDriveD" onclick="executeKtvSplitDriveD()" disabled style="width:100%; justify-content:center; padding:10px 14px; font-weight:800; opacity:0.6;">
+            ⚡ Thực Hiện Chia Thêm Ổ D Ngay
+          </button>
+        </div>
+
+        <div id="ktvDiskActionResultBox" style="display:none; padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; white-space:pre-line;"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:4px; border-top:1px solid #e2e8f0;">
+          <button type="button" class="btn btn-outline" onclick="openWindowsDiskMgmt()" style="font-size:12px; font-weight:700;">
+            ⚙️ Mở Disk Management (diskmgmt.msc)
+          </button>
+          <button type="button" class="btn btn-outline" onclick="closeKtvDiskPartitionModal()">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div class="toast" id="toast">Thông báo</div>
 
@@ -10012,7 +10105,7 @@
   </div>
 
   <script src="/assets/js/disk_kb.js?v=20261112c"></script>
-  <script src="/assets/js/app.js?v=20261211a"></script>
+  <script src="/assets/js/app.js?v=20261217a"></script>
   <script src="/assets/js/import_scan.js?v=20261112c"></script>
 </body>
 </html>

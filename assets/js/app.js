@@ -2954,6 +2954,14 @@ const DEFAULT_KTV_TASKS = [
     desc: "Dùng Registry Policy (ConfigureStartPins) xóa sạch ứng dụng ghim mặc định trên nút Start Windows 11, giữ mở khóa để user tự ghim thủ công.",
     cmd_type: "powershell",
     command: "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\clear-win11-start-pins.ps1"
+  },
+  {
+    id: "smart-disk-partition",
+    icon: "💽",
+    title: "6. Nhận Diện Ổ Cứng & Chia Thêm Ổ D",
+    desc: "Tự động kiểm tra ổ cứng: nếu chỉ có duy nhất ổ C (>180GB) sẽ cho thiết lập chia thêm ổ D mới; nếu ổ C ≤180GB (vd 120GB) hoặc đã có ổ khác sẽ thông báo & bỏ qua.",
+    cmd_type: "powershell",
+    command: "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\smart-disk-partition.ps1 -CheckOnly"
   }
 ];
 
@@ -2963,7 +2971,7 @@ let currentKtvContextMenuTaskId = null;
 async function initKtvTasks() {
   // 1. Nạp từ localStorage trước để render tức thì (và bổ sung tác vụ mặc định mới nếu có)
   try {
-    const local = localStorage.getItem("custom_ktv_tasks_v3");
+    const local = localStorage.getItem("custom_ktv_tasks_v4");
     if (local) {
       const parsed = JSON.parse(local);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -2988,7 +2996,7 @@ async function initKtvTasks() {
       if (data && Array.isArray(data.tasks) && data.tasks.length > 0) {
         ktvTasksList = data.tasks;
         try {
-          localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
+          localStorage.setItem("custom_ktv_tasks_v4", JSON.stringify(ktvTasksList));
         } catch(e) {}
         renderKtvTasks();
       }
@@ -3150,6 +3158,10 @@ async function runKtvTaskById(taskId) {
   }
   if (!task.is_custom && task.id === 'clear-win11-start-pins') {
     openKtvStartPinsModal();
+    return;
+  }
+  if (!task.is_custom && task.id === 'smart-disk-partition') {
+    openKtvDiskPartitionModal();
     return;
   }
 
@@ -3402,7 +3414,7 @@ async function saveEditKtvTask() {
 
   // Lưu vào localStorage
   try {
-    localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
+    localStorage.setItem("custom_ktv_tasks_v4", JSON.stringify(ktvTasksList));
   } catch(e) {}
 
   // Lưu lên server
@@ -3442,7 +3454,7 @@ async function resetCurrentEditKtvTask() {
   }
 
   try {
-    localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
+    localStorage.setItem("custom_ktv_tasks_v4", JSON.stringify(ktvTasksList));
   } catch(e) {}
 
   try {
@@ -3477,7 +3489,7 @@ async function resetCurrentKtvTask() {
   }
 
   try {
-    localStorage.setItem("custom_ktv_tasks_v3", JSON.stringify(ktvTasksList));
+    localStorage.setItem("custom_ktv_tasks_v4", JSON.stringify(ktvTasksList));
   } catch(e) {}
 
   try {
@@ -15505,6 +15517,7 @@ document.addEventListener('keydown', function(e) {
     closeKtvNtpSyncModal();
     closeKtvPowerOptionsModal();
     closeKtvStartPinsModal();
+    closeKtvDiskPartitionModal();
     const instModal = document.getElementById('installModal');
     if (instModal && instModal.classList.contains('active')) {
       closeModal();
@@ -16076,6 +16089,253 @@ async function runKtvStartPinsAction(mode) {
 window.openKtvStartPinsModal = openKtvStartPinsModal;
 window.closeKtvStartPinsModal = closeKtvStartPinsModal;
 window.runKtvStartPinsAction = runKtvStartPinsAction;
+
+/* ========================================================
+   HỘP THOẠI NHẬN DIỆN Ổ CỨNG & CHIA THÊM Ổ D THÔNG MINH
+   ======================================================== */
+let cachedDiskPartitionStatus = null;
+
+function openKtvDiskPartitionModal() {
+  const modal = document.getElementById('modalKtvDiskPartition');
+  const resBox = document.getElementById('ktvDiskActionResultBox');
+  const chk = document.getElementById('chkConfirmSplitDriveD');
+  if (resBox) resBox.style.display = 'none';
+  if (chk) chk.checked = false;
+  if (modal) modal.style.display = 'flex';
+  loadKtvDiskPartitionStatus();
+}
+
+function closeKtvDiskPartitionModal() {
+  const modal = document.getElementById('modalKtvDiskPartition');
+  if (modal) modal.style.display = 'none';
+}
+
+async function loadKtvDiskPartitionStatus() {
+  const listEl = document.getElementById('ktvDiskCurrentList');
+  const verdictEl = document.getElementById('ktvDiskVerdictBox');
+  const splitBox = document.getElementById('ktvDiskSplitConfigBox');
+  const adminWarn = document.getElementById('ktvDiskAdminWarn');
+  if (listEl) listEl.innerHTML = `<div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:12px; color:#64748b;">⏳ Đang quét phân vùng ổ cứng hiện tại...</div>`;
+  if (splitBox) splitBox.style.display = 'none';
+
+  try {
+    const res = await fetch(`/api/ktv/disk_partition_status?t=${Date.now()}`, { cache: 'no-store' });
+    const data = await res.json();
+    if (!data || data.status !== 'ok' || !data.disk_status) {
+      throw new Error((data && data.message) || 'Không nhận được dữ liệu ổ đĩa');
+    }
+    const st = data.disk_status;
+    cachedDiskPartitionStatus = st;
+
+    // 1. Render danh sách phân vùng hiện có
+    if (listEl) {
+      const drives = Array.isArray(st.fixed_drives) ? st.fixed_drives : [];
+      if (drives.length === 0) {
+        listEl.innerHTML = `<div style="padding:10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:12px; color:#b91c1c;">⚠️ Không phát hiện phân vùng ổ cứng cố định nào.</div>`;
+      } else {
+        listEl.innerHTML = drives.map(d => {
+          const barColor = d.used_pct >= 85 ? '#ef4444' : (d.used_pct >= 65 ? '#f59e0b' : '#2563eb');
+          return `
+            <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:9px; padding:9px 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; margin-bottom:4px;">
+                <div><strong>💽 Ổ ${escapeHtml(d.letter)}:</strong> <span style="color:#475569;">(${escapeHtml(d.label || 'Local Disk')} • ${escapeHtml(d.fs || 'NTFS')})</span></div>
+                <div style="font-weight:800; color:#0f172a;">Tổng ${d.total_gb} GB <span style="font-weight:600; color:#64748b;">• Đã dùng ${d.used_gb} GB • Trống ${d.free_gb} GB</span></div>
+              </div>
+              <div style="height:7px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                <div style="height:100%; width:${Math.min(100, d.used_pct || 0)}%; background:${barColor};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // 2. Render hộp kết luận theo quy tắc (>180GB + chỉ có ổ C vs <=180GB bỏ qua vs đã có ổ khác)
+    if (verdictEl) {
+      if (st.eligibility === 'can_split') {
+        verdictEl.style.background = '#f0fdf4';
+        verdictEl.style.borderColor = '#86efac';
+        verdictEl.style.color = '#166534';
+        verdictEl.innerHTML = `<div style="font-weight:800; margin-bottom:3px;">✅ ${escapeHtml(st.title)}</div><div>${escapeHtml(st.reason)}</div>`;
+      } else if (st.eligibility === 'c_too_small') {
+        verdictEl.style.background = '#fffbeb';
+        verdictEl.style.borderColor = '#fcd34d';
+        verdictEl.style.color = '#92400e';
+        verdictEl.innerHTML = `<div style="font-weight:800; margin-bottom:3px;">⚠️ ${escapeHtml(st.title)}</div><div>${escapeHtml(st.reason)}</div>`;
+      } else if (st.eligibility === 'already_has_other_drive') {
+        verdictEl.style.background = '#eff6ff';
+        verdictEl.style.borderColor = '#93c5fd';
+        verdictEl.style.color = '#1e40af';
+        verdictEl.innerHTML = `<div style="font-weight:800; margin-bottom:3px;">ℹ️ ${escapeHtml(st.title)}</div><div>${escapeHtml(st.reason)}</div>`;
+      } else {
+        verdictEl.style.background = '#fff7ed';
+        verdictEl.style.borderColor = '#fdba74';
+        verdictEl.style.color = '#9a3412';
+        verdictEl.innerHTML = `<div style="font-weight:800; margin-bottom:3px;">⚠️ ${escapeHtml(st.title)}</div><div>${escapeHtml(st.reason)}</div>`;
+      }
+    }
+
+    // 3. Nếu đủ điều kiện chia ổ -> mở bảng thiết lập dung lượng ổ D
+    if (st.can_split && splitBox) {
+      splitBox.style.display = 'flex';
+      if (adminWarn) adminWarn.style.display = st.is_admin ? 'none' : 'block';
+      const maxD = Math.max(20, parseInt(st.safe_max_d_gb || 20, 10));
+      const recD = Math.min(maxD, Math.max(20, parseInt(st.recommended_d_gb || 20, 10)));
+      const slider = document.getElementById('ktvDiskSizeSlider');
+      const numIn = document.getElementById('ktvDiskSizeInput');
+      const hint = document.getElementById('ktvDiskMaxRangeHint');
+      const letterIn = document.getElementById('ktvDiskNewLetter');
+      if (slider) { slider.min = 20; slider.max = maxD; slider.value = recD; }
+      if (numIn) { numIn.min = 20; numIn.max = maxD; numIn.value = recD; }
+      if (hint) hint.innerText = `(20 – ${maxD} GB)`;
+      if (letterIn) letterIn.value = st.suggested_letter || 'D';
+      updateKtvDiskPreview();
+      updateKtvDiskConfirmBtn();
+    }
+  } catch (e) {
+    if (verdictEl) {
+      verdictEl.style.background = '#fef2f2';
+      verdictEl.style.borderColor = '#fecaca';
+      verdictEl.style.color = '#b91c1c';
+      verdictEl.innerText = '⚠️ Không thể quét thông tin ổ cứng: ' + e.message;
+    }
+  }
+}
+
+function syncKtvDiskSizeInput(source) {
+  const slider = document.getElementById('ktvDiskSizeSlider');
+  const numIn = document.getElementById('ktvDiskSizeInput');
+  if (!slider || !numIn) return;
+  const maxV = Math.max(20, parseInt(slider.max || '100', 10));
+  if (source === 'slider') {
+    numIn.value = slider.value;
+  } else {
+    let v = parseInt(numIn.value || '20', 10);
+    if (isNaN(v)) v = 20;
+    v = Math.max(20, Math.min(maxV, v));
+    slider.value = v;
+    if (source === 'commit') {
+      numIn.value = v;
+    }
+  }
+  updateKtvDiskPreview();
+}
+
+function updateKtvDiskPreview() {
+  const st = cachedDiskPartitionStatus;
+  if (!st || !st.c_total_gb) return;
+  const maxD = Math.max(20, parseInt(st.safe_max_d_gb || 20, 10));
+  let dGb = parseInt(document.getElementById('ktvDiskSizeInput')?.value || st.recommended_d_gb || 20, 10);
+  if (isNaN(dGb)) dGb = 20;
+  dGb = Math.max(20, Math.min(maxD, dGb));
+  const cTotal = Number(st.c_total_gb) || 1;
+  const cAfter = Math.max(0, +(cTotal - dGb).toFixed(1));
+  const cPct = Math.max(10, Math.min(90, Math.round((cAfter / cTotal) * 100)));
+  const dPct = 100 - cPct;
+  const letter = ((document.getElementById('ktvDiskNewLetter')?.value || st.suggested_letter || 'D').toUpperCase().replace(/[^D-Z]/g, '')) || (st.suggested_letter || 'D');
+  const lbl = (document.getElementById('ktvDiskNewLabel')?.value || 'DATA').trim() || 'DATA';
+
+  const cLblEl = document.getElementById('ktvDiskPreviewCLabel');
+  const dLblEl = document.getElementById('ktvDiskPreviewDLabel');
+  const cBar = document.getElementById('ktvDiskPreviewCBar');
+  const dBar = document.getElementById('ktvDiskPreviewDBar');
+  const btn = document.getElementById('btnExecuteSplitDriveD');
+  if (cLblEl) cLblEl.innerText = `Ổ C sau khi chia: ~${cAfter} GB (${cPct}%)`;
+  if (dLblEl) dLblEl.innerText = `Ổ ${letter}: mới (${lbl}): ${dGb} GB (${dPct}%)`;
+  if (cBar) cBar.style.width = `${cPct}%`;
+  if (dBar) dBar.style.width = `${dPct}%`;
+  if (btn) btn.innerText = `⚡ Thực Hiện Chia Thêm Ổ ${letter}: Ngay`;
+}
+
+function updateKtvDiskConfirmBtn() {
+  const chk = document.getElementById('chkConfirmSplitDriveD');
+  const btn = document.getElementById('btnExecuteSplitDriveD');
+  if (!btn) return;
+  const ok = !!(chk && chk.checked && cachedDiskPartitionStatus && cachedDiskPartitionStatus.can_split);
+  btn.disabled = !ok;
+  btn.style.opacity = ok ? '1' : '0.6';
+}
+
+async function executeKtvSplitDriveD() {
+  const st = cachedDiskPartitionStatus;
+  if (!st || !st.can_split) return;
+  const maxD = Math.max(20, parseInt(st.safe_max_d_gb || 20, 10));
+  let sizeGb = parseInt(document.getElementById('ktvDiskSizeInput')?.value || '0', 10);
+  if (isNaN(sizeGb) || sizeGb < 20 || sizeGb > maxD) {
+    showToast(`⚠️ Dung lượng ổ mới phải nằm trong khoảng 20 – ${maxD} GB!`);
+    return;
+  }
+  const label = (document.getElementById('ktvDiskNewLabel')?.value || 'DATA').trim() || 'DATA';
+  const letter = ((document.getElementById('ktvDiskNewLetter')?.value || st.suggested_letter || 'D').toUpperCase().replace(/[^D-Z]/g, '')) || (st.suggested_letter || 'D');
+
+  const btn = document.getElementById('btnExecuteSplitDriveD');
+  const resBox = document.getElementById('ktvDiskActionResultBox');
+  if (btn) btn.disabled = true;
+  if (resBox) {
+    resBox.style.display = 'block';
+    resBox.style.background = '#f0f9ff';
+    resBox.style.borderColor = '#bae6fd';
+    resBox.style.color = '#0369a1';
+    resBox.innerText = `⏳ Đang thu gọn ổ C: và tạo phân vùng mới ${letter}: (${sizeGb} GB — ${label})... Vui lòng không tắt cửa sổ!`;
+  }
+
+  try {
+    const res = await fetch('/api/ktv/split_drive_d', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'split',
+        size_gb: sizeGb,
+        label: label,
+        drive_letter: letter
+      })
+    });
+    const data = await res.json();
+    if (resBox) {
+      resBox.style.background = (res.ok && data.status === 'ok') ? '#f0fdf4' : '#fef2f2';
+      resBox.style.borderColor = (res.ok && data.status === 'ok') ? '#86efac' : '#fecaca';
+      resBox.style.color = (res.ok && data.status === 'ok') ? '#15803d' : '#b91c1c';
+      resBox.innerText = ((res.ok && data.status === 'ok') ? '✅ ' : '⚠️ ') + (data.message || 'Hoàn tất!');
+    }
+    showToast(data.message || 'Hoàn tất chia ổ!');
+    if (res.ok && data.status === 'ok') {
+      await loadKtvDiskPartitionStatus();
+    } else {
+      updateKtvDiskConfirmBtn();
+    }
+  } catch (e) {
+    if (resBox) {
+      resBox.style.background = '#fef2f2';
+      resBox.style.borderColor = '#fecaca';
+      resBox.style.color = '#b91c1c';
+      resBox.innerText = '⚠️ Lỗi kết nối server: ' + e.message;
+    }
+    updateKtvDiskConfirmBtn();
+  }
+}
+
+async function openWindowsDiskMgmt() {
+  try {
+    const res = await fetch('/api/ktv/split_drive_d', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'manual' })
+    });
+    const data = await res.json();
+    showToast(data.message || 'Đã mở Disk Management (diskmgmt.msc)!');
+  } catch (e) {
+    showToast('⚠️ Lỗi mở Disk Management: ' + e.message);
+  }
+}
+
+window.openKtvDiskPartitionModal = openKtvDiskPartitionModal;
+window.closeKtvDiskPartitionModal = closeKtvDiskPartitionModal;
+window.loadKtvDiskPartitionStatus = loadKtvDiskPartitionStatus;
+window.syncKtvDiskSizeInput = syncKtvDiskSizeInput;
+window.updateKtvDiskPreview = updateKtvDiskPreview;
+window.updateKtvDiskConfirmBtn = updateKtvDiskConfirmBtn;
+window.executeKtvSplitDriveD = executeKtvSplitDriveD;
+window.openWindowsDiskMgmt = openWindowsDiskMgmt;
 
 
 
